@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Piano tuner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14110f">
+<meta name="description" content="Play a key and see if it is in tune. Then learn eight easy songs, with the app listening along.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 class="unseen">Piano tuner</h1>
+    <div id="tabs" role="group" aria-label="Pages">
+      <button type="button" id="tab-tuner" aria-pressed="true">Tuner</button>
+      <button type="button" id="tab-songs" aria-pressed="false">Songs</button>
+    </div>
+    <button type="button" id="open-settings" aria-haspopup="dialog">A = <span id="a-now">440</span> Hz</button>
+  </header>
+
+  <section id="say" aria-label="Reading">
+    <p id="which" aria-hidden="true"></p>
+    <div>
+      <p id="word">Ready</p>
+      <p id="number" aria-hidden="true"></p>
+    </div>
+    <p id="live" class="unseen" role="status" aria-live="polite"></p>
+  </section>
+
+  <main id="stage">
+    <svg id="inside" aria-hidden="true"></svg>
+    <button type="button" id="start">Start listening</button>
+  </main>
+
+  <button type="button" id="guide" aria-haspopup="dialog">
+    <svg id="how" viewBox="0 0 100 80" aria-hidden="true"></svg>
+    <span><b id="todo-what">Tap Start, then play one key</b><span id="todo-how">Tap here to read what you can do about a key that is out.</span></span>
+  </button>
+
+  <nav aria-label="Keys">
+    <div id="strip" tabindex="-1"><div id="keys"></div></div>
+    <div id="below">
+      <button type="button" id="my-piano" aria-haspopup="dialog">My piano</button>
+      <p id="mode"></p>
+      <button type="button" id="hear">Hear C</button>
+    </div>
+  </nav>
+
+  <section id="songs" aria-label="Songs" hidden>
+    <div id="songs-all">
+      <h2>Play a first song</h2>
+      <p>For the right hand. The easiest song comes first. No piano here? Tap the keys on the screen.</p>
+      <div id="song-list"></div>
+      <button type="button" id="how-to" aria-haspopup="dialog">Where to put your hand</button>
+    </div>
+    <div id="songs-one" hidden>
+      <div id="song-bar">
+        <button type="button" id="song-close">All songs</button>
+        <h2 id="song-name"></h2>
+      </div>
+      <div id="p-now">
+        <p id="p-what"></p>
+        <p id="p-how"></p>
+        <p id="p-then"></p>
+      </div>
+      <p id="p-say" role="status" aria-live="polite"></p>
+      <div id="score" aria-hidden="true"></div>
+      <div id="p-piano" data-play="yes" role="group" aria-label="Keys to play"></div>
+      <div id="p-keys">
+        <button type="button" id="p-back">Back</button>
+        <button type="button" id="p-listen">Listen to me</button>
+        <button type="button" id="p-next">Next</button>
+        <button type="button" id="p-song">Hear the song</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<dialog id="settings" aria-labelledby="set-title">
+  <form method="dialog">
+    <h2 id="set-title">Settings</h2>
+    <div class="line">
+      <p><b>The A above middle C</b><br>440 is usual.</p>
+      <div class="step">
+        <button type="button" id="a-less" aria-label="Lower A by 1 hertz">−</button>
+        <output id="a-value" for="a-less a-more">440</output>
+        <button type="button" id="a-more" aria-label="Raise A by 1 hertz">+</button>
+      </div>
+    </div>
+    <fieldset>
+      <legend>What counts as in tune</legend>
+      <label><input type="radio" name="curve" id="curve-piano" value="piano"> <span><b>As a piano is tuned</b><br>The lowest keys a little lower and the highest a little higher. That makes the octaves of a real piano sound clean.</span></label>
+      <label><input type="radio" name="curve" id="curve-equal" value="equal"> <span><b>Exactly equal steps</b><br>For an organ or another electronic keyboard.</span></label>
+    </fieldset>
+    <p class="small">The sound stays on this device. Nothing is recorded or sent anywhere.</p>
+    <div class="line end"><button type="submit" id="close-settings" class="main">Done</button></div>
+  </form>
+</dialog>
+
+<dialog id="report" aria-labelledby="rep-title">
+  <form method="dialog">
+    <h2 id="rep-title">My piano</h2>
+    <svg id="rep-chart" viewBox="0 0 640 230" role="img"></svg>
+    <div><h3 id="rep-what"></h3><p id="rep-text"></p></div>
+    <p id="rep-keys"></p>
+    <p class="small" id="rep-note">Play the keys one at a time and let each ring for a second. All the white keys take about two minutes. Something in the room that hums, or a very old piano, can put single keys wrong: play those again.</p>
+    <div class="line"><button type="button" id="rep-clear">Start again</button><button type="submit" class="main">Done</button></div>
+  </form>
+</dialog>
+
+<dialog id="help" aria-labelledby="help-title">
+  <form method="dialog">
+    <h2 id="help-title">A key is out. What now?</h2>
+    <section>
+      <h3>How bad is it?</h3>
+      <ul>
+        <li>100 cents are one step, from a key to its neighbour. Up to about 5 cents hardly anybody hears.</li>
+        <li>All keys low by the same amount? Then the piano still sounds fine alone, but not together with other instruments.</li>
+        <li>One key that sounds sour or wobbles: its two or three strings no longer agree.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>A piano technician puts it right</h3>
+      <ul>
+        <li>Piano technicians advise a tuning at least twice a year.</li>
+        <li>About 20 cents out or more? Say so when you ring. It can take more than one round.</li>
+        <li>Show them the picture under My piano.</li>
+      </ul>
+    </section>
+    <section>
+      <svg id="pic-pin" viewBox="0 0 220 110" aria-hidden="true"></svg>
+      <h3>Turning a pin yourself</h3>
+      <ul>
+        <li>Piano makers such as Yamaha advise against it. A string can break, and a pin that is turned badly does not hold. If you try it all the same:</li>
+        <li>Use a real tuning lever and rubber wedges, never pliers.</li>
+        <li>Most keys have two or three strings. Silence all but one with the wedges.</li>
+        <li>Be sure that you are on the right pin: pluck its string and listen.</li>
+        <li><b>Too low:</b> clockwise. <b>Too high:</b> anticlockwise. Move the lever by a hair, play, look, and move it again.</li>
+        <li>No change in the sound? Stop. You are on another string's pin.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>A digital piano?</h3>
+      <p>It never needs tuning. If all keys are out by the same amount, look for "tuning" or "transpose" in its own settings.</p>
+    </section>
+    <button type="submit" class="main">Done</button>
+  </form>
+</dialog>
+
+<dialog id="hand" aria-labelledby="hand-title">
+  <form method="dialog">
+    <h2 id="hand-title">Where to put your hand</h2>
+    <svg id="pic-hand" viewBox="0 0 330 150" role="img" aria-label="Seven white keys. The thumb, 1, lies on C. Finger 2 on D, 3 on E, 4 on F and the little finger, 5, on G."></svg>
+    <ul>
+      <li>The black keys come in groups of two and three. Find the group of two nearest the middle. <b>Middle C</b> is the white key just left of it.</li>
+      <li>Your right thumb goes on middle C, and each finger on the next white key: C D E F G.</li>
+      <li>The fingers have numbers: the thumb is 1, the little finger is 5.</li>
+      <li>Let your hand hang loose, then put it on the keys with the fingers curved, as if it lay on your knee.</li>
+      <li>Sit so that your elbows are as high as the keys. Children need something under their feet.</li>
+    </ul>
+    <section>
+      <h3>How a song goes</h3>
+      <ul>
+        <li>The next key is marked, with the finger to use. Tap <b>Listen to me</b> and play it on your piano: the app moves on when it hears the right key.</li>
+        <li>It waits as long as you like. It listens for the right keys, not for the rhythm.</li>
+        <li>Tap <b>Hear the song</b> to learn how it goes.</li>
+      </ul>
+    </section>
+    <button type="submit" class="main">Done</button>
+  </form>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

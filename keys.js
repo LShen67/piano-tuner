@@ -1,0 +1,33 @@
+// Piano tuner: a keyboard on the screen, made of buttons. For the tuner all 88 keys in a strip, for the songs one octave.
+
+import { isBlack, keyName, octave } from './ear.js';
+import { where } from './reader.js';
+
+const spoken = (key) => `${keyName(key).replace('♯', ' sharp').replace('♭', ' flat')}, ${where(key).replace('♯', ' sharp').replace('♭', ' flat')}`;
+
+/** onDown(key): at the touch, not at the letting go, as on a piano. -> { button(key), at(key) } */
+export function keyboard(host, from, to, onDown, { letters = () => true } = {}) {
+  const buttons = new Map();
+  const whites = [];
+  for (let key = from; key <= to; key += 1) if (!isBlack(key)) whites.push(key);
+  host.style.setProperty('--whites', whites.length);
+  const make = (key) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = isBlack(key) ? 'key black' : 'key white';
+    b.dataset.key = key;
+    b.setAttribute('aria-label', spoken(key));
+    b.innerHTML = `<span class="mark" aria-hidden="true"></span>${!isBlack(key) && letters(key) ? `<span class="letter" aria-hidden="true">${keyName(key)}${key % 12 === 0 && to - from > 30 ? `<small>${octave(key)}</small>` : ''}</span>` : ''}`;
+    if (isBlack(key)) b.style.setProperty('--after', whites.filter((w) => w < key).length);
+    buttons.set(key, b);
+    host.append(b);
+  };
+  whites.forEach(make);
+  for (let key = from; key <= to; key += 1) if (isBlack(key)) make(key);
+  const key = (ev) => { const b = ev.target.closest('.key'); return b && host.contains(b) ? Number(b.dataset.key) : null; };
+  if (host.dataset.play) {
+    host.addEventListener('pointerdown', (ev) => { if (ev.button) return; const k = key(ev); if (k !== null) onDown(k); });
+    host.addEventListener('click', (ev) => { if (ev.detail === 0) { const k = key(ev); if (k !== null) onDown(k); } });            // from a real keyboard, or a screen reader
+  } else host.addEventListener('click', (ev) => { const k = key(ev); if (k !== null) onDown(k); });                               // in the strip a touch may also be the start of a swipe
+  return { button: (k) => buttons.get(k), all: buttons };
+}

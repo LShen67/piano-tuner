@@ -1,0 +1,169 @@
+// The whole app in a real browser, with made-up piano notes as its microphone. Needs Playwright with Chromium.
+// Run: node tests/browser.cjs        ONLY=<part of a name> runs some of it
+'use strict';
+const { chromium } = require('playwright');
+const fs = require('fs');
+const http = require('http');
+const os = require('os');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+let failed = 0;
+const check = (name, ok, more) => {
+  if (!ok) failed += 1;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${more === undefined ? '' : `   [${String(more).slice(0, 200)}]`}`);
+};
+function wav(file, x, rate) {
+  const b = Buffer.alloc(44 + x.length * 2);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + x.length * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28);
+  b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(x.length * 2, 40);
+  x.forEach((v, i) => b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), 44 + i * 2));
+  fs.writeFileSync(file, b);
+}
+
+(async () => {
+  const { note, mix, RATE, chance } = await import('./helpers.mjs');
+  const { SONGS } = await import('../songs.js');
+  const { stretch } = await import('../ear.js');
+  chance(5);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'piano-'));
+  const row = (list, gap, tail = 12) => mix(1 + list.length * gap + tail, list.map(([key, off], i) => [1 + i * gap, note(key, gap * 0.95, { off: off + stretch(key) })]));
+  const sung = (song, pace) => { let at = 1.5; return mix(60, song.notes.map((n) => { const p = [at, note(n.key, Math.min(2.5, pace * n.beats * 0.95 + 0.1))]; at += Math.max(0.33, pace * n.beats) + n.rest * pace; return p; })); };
+  const sounds = {
+    six: row([[60, 0], [64, -14], [67, 0.5], [48, 0], [72, 31], [62, 6]], 1.5),
+    chosen: row([[65, 0], [60, -9]], 1.6),
+    song: sung(SONGS[0], 0.5),
+    wrong: row([[64, 0], [65, 0]], 1.2, 25),
+    silent: mix(20, [], 0),
+  };
+  for (const [name, sound] of Object.entries(sounds)) wav(path.join(dir, `${name}.wav`), sound, RATE);
+  let up = true;
+  const server = http.createServer((q, r) => {
+    const file = path.join(ROOT, path.normalize(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html').replace(/^\/piano-tuner\//, '/'));
+    if (!up || !file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { r.writeHead(404); r.end(); return; }
+    r.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    r.end(fs.readFileSync(file));
+  });
+  await new Promise((ok) => { server.listen(0, ok); });
+  const { port } = server.address();
+
+  async function run(name, sound, device, fn, { host = '127.0.0.1', allow = true, before } = {}) {
+    if (process.env.ONLY && !name.includes(process.env.ONLY)) return;
+    const args = ['--use-fake-device-for-media-stream', ...(allow ? ['--use-fake-ui-for-media-stream'] : []), `--use-file-for-fake-audio-capture=${path.join(dir, `${sound}.wav`)}%noloop`];
+    const browser = await chromium.launch({ args });
+    try {
+      const context = await browser.newContext({ ...device, serviceWorkers: host === 'localhost' ? 'allow' : 'block' });
+      const page = await context.newPage();
+      page.setDefaultTimeout(8000);
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load/.test(m.text())) errors.push(m.text()); });
+      if (before) await before(page, context);
+      await page.goto(`http://${host}:${port}/${host === 'localhost' ? 'piano-tuner/' : ''}`);
+      await page.waitForFunction(() => window.tuner);
+      await fn(page, context);
+      check(`${name}: no errors`, !errors.length, errors.join(' | '));
+    } catch (e) { check(`${name} came to a stop: ${e.message.split('\n')[0]}`, false); }
+    await browser.close();
+  }
+  const words = (page, id) => page.textContent(`#${id}`);
+  const sure = (page, key) => page.waitForFunction((k) => { const v = window.tuner.view; return v.state === 'note' && v.key === k && v.sure && !v.fading; }, key, { timeout: 12000 });
+  const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.body.scrollWidth <= window.innerWidth);
+
+  const all = [
+    () => run('six keys', 'six', PHONE, async (page) => {
+      check('it starts quietly', (await words(page, 'word')) === 'Ready');
+      await page.click('#start');
+      await sure(page, 60); await page.waitForTimeout(250);
+      check('the first key: in tune', (await words(page, 'which')) === 'C4' && (await words(page, 'word')) === 'In tune' && await page.evaluate(() => document.getElementById('app').classList.contains('tuned')));
+      await sure(page, 64); await page.waitForTimeout(350);
+      check('14 cents low: too low, clockwise', (await words(page, 'word')) === 'Too low' && /clockwise/.test(await words(page, 'todo-what')) && !/anti/.test(await words(page, 'todo-what')), await words(page, 'number'));
+      await sure(page, 72); await page.waitForTimeout(350);
+      check('31 cents high: a technician', /technician/.test(await words(page, 'todo-what')), await words(page, 'number'));
+      await sure(page, 62); await page.waitForTimeout(350);
+      check('6 cents high: leave it', /Leave it/.test(await words(page, 'todo-what')), await words(page, 'number'));
+      check('the keys carry what was found', await page.evaluate(() => ['60:ok', '62:near', '64:far', '72:far'].every((x) => { const [k, v] = x.split(':'); return document.querySelector(`[data-key="${k}"]`).dataset.kind === v; })));
+      check('and the played key is in view', await page.evaluate(() => { const b = document.querySelector('#keys .now').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth; }));
+      await page.click('#my-piano');
+      check('My piano says which stand out', /stand out/.test(await words(page, 'rep-what')) && /C5/.test(await words(page, 'rep-keys')) && (await page.locator('#rep-chart .dot').count()) === 6, `${await words(page, 'rep-what')} ${await words(page, 'rep-keys')}`);
+      await page.click('#report .main');
+      await page.reload(); await page.waitForFunction(() => window.tuner);
+      check('it is remembered', /6 of 88/.test(await words(page, 'mode')));
+      await page.click('#my-piano'); await page.click('#rep-clear');
+      check('Start again clears it', await page.evaluate(() => Object.keys(window.tuner.done).length === 0) && await page.isDisabled('#rep-clear'));
+    }),
+    () => run('one chosen key', 'chosen', PHONE, async (page) => {
+      await page.evaluate(() => document.querySelector('#keys [data-key="60"]').click());
+      check('a tap chooses a key', (await words(page, 'which')) === 'C4' && /Only C4/.test(await words(page, 'mode')));
+      await page.click('#start'); await sure(page, 60);
+      check('another key is not taken for it', await page.evaluate(() => Object.keys(window.tuner.done).join()) === '60', await words(page, 'number'));
+      await page.click('#open-settings'); await page.click('#a-less'); await page.click('#a-less');
+      check('another A moves what was measured', await page.evaluate(() => { const v = window.tuner.done[60]; return v > -3 && v < 1; }), await page.evaluate(() => window.tuner.done[60]));
+      await page.click('#curve-equal'); await page.click('#close-settings');
+      check('the A is on the button', /438/.test(await words(page, 'open-settings')));
+    }),
+    () => run('a song by ear', 'song', PHONE, async (page) => {
+      await page.click('#tab-songs'); check('eight songs', (await page.locator('#song-list button').count()) === 8); await page.click('#song-buns'); await page.click('#p-listen');
+      await page.waitForFunction(() => window.tuner.song.finished, null, { timeout: 25000 }).catch(() => {});
+      check('Hot Cross Buns is followed to the end', await page.evaluate(() => window.tuner.song.finished), JSON.stringify(await page.evaluate(() => window.tuner.song)));
+      check('and it says so', /Well done/.test(await words(page, 'p-what')) && (await words(page, 'p-listen')) === 'Again');
+      await page.click('#p-listen'); check('Again starts at the first note', await page.evaluate(() => window.tuner.song.step === 0 && !window.tuner.song.finished));
+      await page.click('#song-close'); check('back to the list, microphone off', await page.isVisible('#song-list') && !(await page.evaluate(() => window.tuner.running)));
+    }),
+    () => run('a wrong key', 'wrong', PHONE, async (page) => {
+      await page.click('#tab-songs'); await page.click('#song-buns'); await page.click('#p-listen');
+      await page.waitForFunction(() => window.tuner.song.hint, null, { timeout: 9000 }); await page.waitForTimeout(100);
+      check('it says what was played, and where to go', (await words(page, 'p-say')) === 'That was F. D is further to the left.', await words(page, 'p-say'));
+      check('and the song waits', await page.evaluate(() => window.tuner.song.step) === 1);
+    }),
+    () => run('keys on the screen', 'silent', PHONE, async (page) => {
+      await page.click('#tab-songs'); await page.click('#song-birthday');
+      const press = async (k) => { const b = await page.locator(`#p-piano [data-key="${k}"]`).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height * 0.8); };
+      const keys = SONGS.find((s) => s.id === 'birthday').notes.map((n) => n.key);
+      await press(64); check('a wrong tap is told', /That was E/.test(await words(page, 'p-say')));
+      check('the next key shows its finger', (await page.textContent('#p-piano .goal .mark')) === '1');
+      for (const k of keys) await press(k);
+      check('the whole song can be tapped, black key and all', await page.evaluate(() => window.tuner.song.finished), JSON.stringify(await page.evaluate(() => window.tuner.song)));
+      await page.click('#p-listen'); await page.click('#p-song'); await page.waitForTimeout(1500);
+      check('Hear the song plays along the notes', /Listen/.test(await words(page, 'p-say')) && (await words(page, 'p-song')) === 'Stop' && await page.isDisabled('#p-next'));
+      await page.click('#p-song'); check('and Stop stops it', (await words(page, 'p-song')) === 'Hear the song');
+      await page.click('#p-next'); await page.click('#p-next'); await page.click('#p-back'); check('Next and Back', await page.evaluate(() => window.tuner.song.step) === 1);
+    }),
+    () => run('no permission', 'silent', PHONE, async (page) => {
+      await page.click('#start'); await page.waitForFunction(() => window.tuner.problem);
+      check('it says what to do', /Allow the microphone/.test(await words(page, 'todo-what')) && await page.isVisible('#start'));
+      await page.click('#tab-songs'); await page.click('#song-ode'); check('the songs work without a microphone', await page.isVisible('#p-piano'));
+    }, { before: (page) => page.addInitScript(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })); }) }),
+    () => run('silence, and leaving', 'silent', PHONE, async (page) => {
+      await page.click('#start'); await page.waitForFunction(() => document.getElementById('word').textContent === 'Silence', null, { timeout: 9000 });
+      check('a dead microphone is told', /Nothing is coming in/.test(await words(page, 'todo-what')));
+      await page.click('#hear'); await page.waitForTimeout(1500); check('its own note is not judged', await page.evaluate(() => window.tuner.view.state === 'quiet'));
+      await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+      check('the microphone is off when the page is left', !(await page.evaluate(() => window.tuner.running)));
+    }),
+    () => run('without the internet', 'silent', PHONE, async (page) => {
+      await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 }); await page.waitForTimeout(500); up = false; await page.reload(); await page.waitForFunction(() => window.tuner, null, { timeout: 8000 }).catch(() => {});
+      check('it opens', await page.evaluate(() => !!window.tuner && !!document.fonts.check('700 20px Caslon'))); up = true;
+    }, { host: 'localhost' }),
+    ...[[320, 568], [360, 640], [412, 915], [568, 320], [844, 390], [820, 1180], [1180, 820], [1366, 768]].map(([width, height]) => () => run(`${width}x${height}`, 'silent', { viewport: { width, height } }, async (page) => {
+      const inside = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.offsetParent).every((e) => { const b = e.getBoundingClientRect(); return b.left >= -1 && b.right <= innerWidth + 1 && b.bottom <= Math.max(innerHeight, document.body.scrollHeight) + 1; }), sel);
+      const uncut = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.offsetParent && (e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 3)).map((e) => e.id || e.textContent.slice(0, 20)).join(), sel);
+      const a = await wide(page) && await inside('#below button, #start, #word, #todo-how') && !(await uncut('#guide, #below button, #say'));
+      await page.click('#tab-songs'); const b = await wide(page); await page.click('#song-jingle'); await page.waitForTimeout(100);
+      const c = await wide(page) && await inside('#p-keys button, #p-piano, #p-what, #song-close') && !(await uncut('#p-keys button, #p-now, #p-say'));
+      const score = await page.evaluate(() => document.getElementById('score').clientHeight);
+      check(`${width}x${height}: everything fits`, a && b && c && score >= 60, `${a} ${b} ${c} ${score} ${await uncut('#p-keys button, #p-now, #p-say')}`);
+    })),
+  ];
+  const next = async () => { for (let job; (job = all.shift());) await job(); };
+  // The one without the internet switches the server off, so it goes last and alone.
+  const alone = all.splice(7, 1);
+  await Promise.all([1, 2, 3].map(next));
+  await alone[0]();
+  server.close();
+  console.log(failed ? `${failed} FAILED` : 'All passed');
+  process.exit(failed ? 1 : 0);
+})();
