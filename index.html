@@ -42,7 +42,7 @@
   </button>
 
   <nav aria-label="Keys">
-    <div id="strip" tabindex="-1"><div id="keys"></div></div>
+    <div id="strip" tabindex="-1"><div id="keys" role="toolbar" aria-label="The 88 keys. Move with the arrow keys"></div></div>
     <div id="below">
       <button type="button" id="my-piano" aria-haspopup="dialog">My piano</button>
       <p id="mode"></p>
@@ -108,7 +108,7 @@
     <div><h3 id="rep-what"></h3><p id="rep-text"></p></div>
     <p id="rep-keys"></p>
     <p class="small" id="rep-note">Play the keys one at a time and let each ring for a second. All the white keys take about two minutes. Something in the room that hums, or a very old piano, can put single keys wrong: play those again.</p>
-    <div class="line"><button type="button" id="rep-clear">Start again</button><button type="submit" class="main">Done</button></div>
+    <div class="line"><button type="button" id="rep-clear">Clear it all</button><button type="submit" class="main" autofocus>Done</button></div>
   </form>
 </dialog>
 

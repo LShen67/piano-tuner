@@ -88,17 +88,20 @@ function wav(file, x, rate) {
       check('the keys carry what was found', await page.evaluate(() => ['60:ok', '62:near', '64:far', '72:far'].every((x) => { const [k, v] = x.split(':'); return document.querySelector(`[data-key="${k}"]`).dataset.kind === v; })));
       check('and the played key is in view', await page.evaluate(() => { const b = document.querySelector('#keys .now').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth; }));
       await page.click('#my-piano');
+      check('the button that clears everything is not the one that Enter presses', await page.evaluate(() => document.activeElement.id !== 'rep-clear'));
       check('My piano says which stand out', /stand out/.test(await words(page, 'rep-what')) && /C5/.test(await words(page, 'rep-keys')) && (await page.locator('#rep-chart .dot').count()) === 6, `${await words(page, 'rep-what')} ${await words(page, 'rep-keys')}`);
       await page.click('#report .main');
       await page.reload(); await page.waitForFunction(() => window.tuner);
       check('it is remembered', /6 of 88/.test(await words(page, 'mode')));
       await page.click('#my-piano'); await page.click('#rep-clear');
-      check('Start again clears it', await page.evaluate(() => Object.keys(window.tuner.done).length === 0) && await page.isDisabled('#rep-clear'));
+      check('one tap on Clear it all only asks', (await words(page, 'rep-clear')) === 'Really? Tap again' && await page.evaluate(() => Object.keys(window.tuner.done).length === 6));
+      await page.click('#rep-clear');
+      check('Clear it all does so', await page.evaluate(() => Object.keys(window.tuner.done).length === 0) && await page.isDisabled('#rep-clear'));
     }),
     () => run('one chosen key', 'chosen', PHONE, async (page) => {
       await page.evaluate(() => document.querySelector('#keys [data-key="60"]').click());
       check('a tap chooses a key', (await words(page, 'which')) === 'C4' && /Only C4/.test(await words(page, 'mode')));
-      await page.click('#start'); await sure(page, 60);
+      await page.click('#start'); await sure(page, 60); await page.waitForTimeout(300);
       check('another key is not taken for it', await page.evaluate(() => Object.keys(window.tuner.done).join()) === '60', await words(page, 'number'));
       await page.click('#open-settings'); await page.click('#a-less'); await page.click('#a-less');
       check('another A moves what was measured', await page.evaluate(() => { const v = window.tuner.done[60]; return v > -3 && v < 1; }), await page.evaluate(() => window.tuner.done[60]));
@@ -132,6 +135,43 @@ function wav(file, x, rate) {
       await page.click('#p-song'); check('and Stop stops it', (await words(page, 'p-song')) === 'Hear the song');
       await page.click('#p-next'); await page.click('#p-next'); await page.click('#p-back'); check('Next and Back', await page.evaluate(() => window.tuner.song.step) === 1);
     }),
+    () => run('sound on an iPad', 'silent', PHONE, async (page) => {
+      await page.click('#tab-songs'); await page.click('#song-buns');
+      const b = await page.locator('#p-piano [data-key="64"]').boundingBox(); await page.touchscreen.tap(b.x + 10, b.y + b.height * 0.8); await page.waitForTimeout(2800);
+      check('the first tap on a key sounds', await page.evaluate(() => window.tuner.problem === null), JSON.stringify(await page.evaluate(() => window.tuner.problem)));
+    }, { before: (page) => page.addInitScript(() => {
+      // The rule of WebKit: a sound system stays asleep until it is woken inside a finished tap. The first touch does not count.
+      const may = () => window.event && ['click', 'touchend', 'keydown'].includes(window.event.type);
+      window.AudioContext = class extends window.AudioContext {
+        constructor(...how) { super(...how); this.free = may(); if (!this.free) super.suspend(); }
+        get state() { return this.free ? super.state : 'suspended'; }
+        resume() { if (may()) this.free = true; return this.free ? super.resume() : new Promise(() => {}); }
+      };
+    }) }),
+    () => run('what was kept', 'silent', PHONE, async (page) => {
+      check('odd entries are left out, far ones stay', await page.evaluate(() => JSON.stringify(window.tuner.done)) === '{"60":101.3,"65":-3}', await page.evaluate(() => JSON.stringify(window.tuner.done)));
+      let tabs = 1; for (; tabs < 95; tabs += 1) { await page.keyboard.press('Tab'); if (await page.evaluate(() => document.activeElement.id === 'my-piano')) break; }
+      check('not 88 presses of Tab to get past the keys', tabs < 12, tabs);
+      await page.focus('#keys [data-key="60"]'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter'); check('the arrow keys go from key to key', await page.evaluate(() => window.tuner.chosen) === 61);
+    }, { before: (page) => page.addInitScript(() => localStorage.setItem('piano-tuner', '{"a":415,"done":{"60":101.3,"62":"5","64":null,"60.5":1,"65":-3}}')) }),
+    () => run('the screen stays on', 'silent', PHONE, async (page) => {
+      const held = () => page.evaluate(() => window.held);
+      check('not at first', (await held()) === 0);
+      await page.click('#tab-songs'); await page.click('#song-buns'); await page.click('#p-song'); await page.waitForTimeout(500);
+      check('while a song is played', (await held()) === 1);
+      await page.click('#p-song'); await page.waitForTimeout(400);
+      check('and not after it', (await held()) === 0, await held());
+      await page.click('#tab-tuner'); await page.waitForTimeout(5000);
+      // On, off by changing the page, and on again, faster than the phone answers.
+      await page.click('#start'); await page.waitForFunction(() => window.tuner.running); await page.click('#tab-songs'); await page.click('#tab-tuner'); await page.click('#start'); await page.waitForFunction(() => window.tuner.running); await page.waitForTimeout(500);
+      check('while it listens, once', (await held()) <= 1, await held());
+      await page.click('#tab-songs'); await page.waitForTimeout(600);
+      check('nothing is left on', (await held()) === 0, await held());
+    }, { before: (page) => page.addInitScript(() => {
+      window.held = 0;
+      const request = () => new Promise((ok) => { setTimeout(() => { window.held += 1; const lock = new EventTarget(); lock.release = () => { window.held -= 1; lock.dispatchEvent(new Event('release')); return Promise.resolve(); }; ok(lock); }, 200); });
+      Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true });
+    }) }),
     () => run('no permission', 'silent', PHONE, async (page) => {
       await page.click('#start'); await page.waitForFunction(() => window.tuner.problem);
       check('it says what to do', /Allow the microphone/.test(await words(page, 'todo-what')) && await page.isVisible('#start'));
@@ -160,7 +200,7 @@ function wav(file, x, rate) {
   ];
   const next = async () => { for (let job; (job = all.shift());) await job(); };
   // The one without the internet switches the server off, so it goes last and alone.
-  const alone = all.splice(7, 1);
+  const alone = all.splice(all.findIndex((job) => String(job).includes('without the internet')), 1);
   await Promise.all([1, 2, 3].map(next));
   await alone[0]();
   server.close();

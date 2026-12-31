@@ -128,8 +128,9 @@ export class PianoEar {
   }
 
   /**
-   * The key that explains these peaks best -> { key, f, b, first, score, partials } or null.
+   * The key that explains these peaks best -> { key, f, b, first, score, gaps, partials, own } or null.
    * first: the pitch of the first overtone, which is what a tuner calls the pitch of a piano note.
+   * own: the part of all that sounds which lies at its overtones, or right beside them as with strings that no longer agree.
    */
   find({ peaks, step }, a = 440, only = null) {
     if (!peaks.length) return null;
@@ -169,7 +170,19 @@ export class PianoEar {
       if (key < 45 && (fit.partials.length < 5 || score < 0.32)) score *= 0.4;
       if (!best || score > best.score) best = { ...fit, key, score, explained };
     }
+    if (best) {
+      const heard = peaks.filter((p) => p.hz > LOSES || p.hz > best.f * 0.9);                    // the hum of a room lies below
+      best.own = heard.reduce((s, p) => s + (this.beside(p.hz, best) ? weigh(p) : 0), 0) / heard.reduce((s, p) => s + weigh(p), 0);
+    }
     return best;
+  }
+
+  /** Does this lie within half a semitone of an overtone? */
+  beside(hz, { f, b }) {
+    let n = Math.max(1, Math.round(hz / f));
+    while (n > 1 && n * f * Math.sqrt(1 + b * n * n) > hz) n -= 1;                // stiff strings: the overtones lie further up
+    const by = (k) => Math.abs(cents(hz, k * f * Math.sqrt(1 + b * k * k)));
+    return Math.min(by(n), by(n + 1)) < 45;
   }
 
   /** The best f and b for one key, or null when its overtones are not there. */

@@ -28,6 +28,19 @@ export function keyboard(host, from, to, onDown, { letters = () => true } = {}) 
   if (host.dataset.play) {
     host.addEventListener('pointerdown', (ev) => { if (ev.button) return; const k = key(ev); if (k !== null) onDown(k); });
     host.addEventListener('click', (ev) => { if (ev.detail === 0) { const k = key(ev); if (k !== null) onDown(k); } });            // from a real keyboard, or a screen reader
-  } else host.addEventListener('click', (ev) => { const k = key(ev); if (k !== null) onDown(k); });                               // in the strip a touch may also be the start of a swipe
+  } else {
+    host.addEventListener('click', (ev) => { const k = key(ev); if (k !== null) onDown(k); });                                      // in the strip a touch may also be the start of a swipe
+    // 88 presses of Tab would be too many: one of the keys can be reached that way, and the arrow keys go on from there.
+    const reach = (k) => { for (const [other, b] of buttons) b.tabIndex = other === k ? 0 : -1; };
+    reach(60);
+    host.addEventListener('focusin', (ev) => { const k = key(ev); if (k !== null) reach(k); });
+    host.addEventListener('keydown', (ev) => {
+      const k = key(ev);
+      const next = k === null ? undefined : { ArrowLeft: k - 1, ArrowRight: k + 1, Home: from, End: to }[ev.key];
+      if (!buttons.has(next)) return;
+      ev.preventDefault();
+      buttons.get(next).focus();
+    });
+  }
   return { button: (k) => buttons.get(k), all: buttons };
 }

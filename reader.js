@@ -22,10 +22,12 @@ export function where(key) {
 
 const QUIET = 0.0012;                    // softer than this is a silent room
 const GONE = 0.04;                       // this part of its loudest moment is left: the note is over
-const SLICE = 2048;                      // samples: about a twentieth of a second
-const STEP = 1024;
+const SLICE = 0.046;                     // seconds
 const BURST = 0.072;                      // how much a strike lifts the whole spectrum at once
 const APART = 110;                       // ms between two strikes, at least
+
+/** The power of two nearest to so many seconds of sound: a headset may give 16000 samples a second, a good sound card 96000. */
+export const samplesIn = (rate, seconds) => Math.min(32768, 2 ** Math.round(Math.log2(rate * seconds)));
 
 /**
  * Finds the moments a key is struck. Loudness alone does not show it while other notes still ring, but the hammer makes
@@ -34,10 +36,12 @@ const APART = 110;                       // ms between two strikes, at least
 export class Strikes {
   constructor(rate) {
     this.rate = rate;
-    this.fft = new FFT(SLICE);
-    this.re = new Float64Array(SLICE);
-    this.im = new Float64Array(SLICE);
-    this.bell = Float64Array.from({ length: SLICE }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / SLICE));
+    this.size = samplesIn(rate, SLICE);
+    this.step = this.size / 2;
+    this.fft = new FFT(this.size);
+    this.re = new Float64Array(this.size);
+    this.im = new Float64Array(this.size);
+    this.bell = Float64Array.from({ length: this.size }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / this.size));
     this.past = [];                      // the last spectra, the newest first
     this.at = null;                      // when the last strike was, in ms
     this.peak = 0;                       // the loudest moment since
@@ -56,39 +60,41 @@ export class Strikes {
 
   /** samples: up to `now` (ms). -> the time of a strike found just now, or null */
   feed(samples, now) {
-    const each = (STEP / this.rate) * 1000;
-    let back = this.done === null ? 0 : Math.min(8, Math.floor((now - this.done) / each));
+    const each = (this.step / this.rate) * 1000;
+    // A busy phone looks late: then everything since the last look is gone through, as far back as the samples reach.
+    const most = Math.floor((samples.length - this.size) / this.step);
+    if (this.done !== null && now - this.done > each * (most + 1)) this.skip();
+    let back = this.done === null ? 0 : Math.floor((now - this.done) / each);
     if (this.done === null) this.done = now - each;
     let found = null;
     for (back -= 1; back >= 0; back -= 1) {
       const t = this.done + each;
       const end = samples.length - Math.round(((now - t) / 1000) * this.rate);
       this.done = t;
-      if (end < SLICE) continue;
+      if (end < this.size) continue;
       const hit = this.slice(samples, end, t);
       if (hit !== null) found = hit;
     }
-    if (now - this.done > each * 9) this.done = now;
     return found;
   }
 
   slice(samples, end, t) {
-    const { fft, re, im, bell } = this;
+    const { fft, re, im, bell, size } = this;
     let sum = 0;
-    for (let i = 0; i < SLICE; i += 1) {
-      const v = samples[end - SLICE + i];
+    for (let i = 0; i < size; i += 1) {
+      const v = samples[end - size + i];
       sum += v * v;
       re[i] = v * bell[i];
       im[i] = 0;
     }
     fft.run(re, im);
-    const level = Math.sqrt(sum / SLICE);
+    const level = Math.sqrt(sum / size);
     this.level = level;
     this.peak = Math.max(this.peak, level);
-    this.loud = Math.max(this.loud * 0.998, level, QUIET * 3);
-    const from = Math.round((180 * SLICE) / this.rate);
-    const to = Math.round((5000 * SLICE) / this.rate);
-    const gain = 100 / (this.loud * SLICE);
+    this.loud = Math.max(this.loud * 0.995, level, QUIET * 3);
+    const from = Math.round((180 * size) / this.rate);
+    const to = Math.round((5000 * size) / this.rate);
+    const gain = 100 / (this.loud * size);
     const now = new Float32Array(to - from);
     for (let i = from; i < to; i += 1) now[i - from] = Math.log1p(gain * Math.hypot(re[i], im[i]));
     const old = this.past[1];
@@ -101,7 +107,7 @@ export class Strikes {
     this.rises = [top, rise];
     this.rise = top;
     if (top < BURST || top < before || top < rise || level < QUIET) return null;
-    const at = t - (STEP / this.rate) * 1500;
+    const at = t - (this.step / this.rate) * 1500;
     if (this.at !== null && at - this.at < APART) return null;
     this.at = at;
     this.peak = level;
@@ -109,11 +115,24 @@ export class Strikes {
   }
 }
 
+/**
+ * Is this one key alone? Two or three keys together share overtones with a key further down that nobody struck, but some of
+ * its own are then missing; or they are taken for one of them, and much of what sounds is left over. Talk is like that too.
+ * (Of the highest keys little is heard but the first overtone, so nothing can be said about them. The plainest sounds of an
+ * electronic keyboard have no more than that either.)
+ */
+const alone = ({ key, own, gaps, partials }) => key > 84 || (partials.length < 3 && own > 0.97) || (own > 0.65 && gaps < (key < 29 ? 0.25 : key < 48 ? 0.12 : key < 60 ? 0.19 : 0.3));
+const HOLDS = 170;                       // ms: a reading must stay for so long before it is written down (less when the note is over)
+const WITHIN = 12;                       // cents: and move no more than this. A voice slides. (The highest keys waver by twice as much)
+
 /** The tuner: one strike after the other, each judged as long as it sounds. */
 export class Reader {
   constructor(rate, options) {
     this.ear = new PianoEar(rate);
     this.rate = rate;
+    this.least = samplesIn(rate, 0.186);           // a first guess; twice as much is enough to be sure
+    this.enough = samplesIn(rate, 0.372);
+    this.long = samplesIn(rate, 0.743);
     this.strikes = new Strikes(rate);
     this.only = null;
     this.done = {};                      // key -> cents out, the last time it was struck
@@ -129,6 +148,13 @@ export class Reader {
     this.last = null;
     this.from = null;
     this.stale = false;
+  }
+
+  /** After a pause in the listening, as when the app itself made a sound: the old reading stays, but nothing is added to it. */
+  skip() {
+    this.strikes.skip();
+    this.from = null;
+    this.stale = true;
   }
 
   /**
@@ -149,31 +175,43 @@ export class Reader {
     // (The highest notes are nearly gone after a fifth of a second, but the look back still holds them.)
     const over = age > 5 || (age > 0.55 && (level < QUIET || level < this.strikes.peak * GONE));
     // Only what came after the strike: the note before must not mix in. A little is lost to the knock of the hammer.
-    let n = 32768;
-    while (n > 4096 && n / this.rate > age + 0.03) n /= 2;
-    if (over || n < 8192) return this.view(over);
+    let n = this.long;
+    while (n >= this.least && n / this.rate > age + 0.03) n /= 2;
+    if (over) this.write(100);
+    if (over || n < this.least) return this.view(over);
     const got = this.ear.find(this.ear.peaks(samples, n), this.options.a, this.only);
     if (got && got.score > (this.only ? 0.35 : 0.12)) {
-      this.votes.set(got.key, (this.votes.get(got.key) || 0) + got.score * (n / 8192) ** 0.5);
-      this.reads.push({ key: got.key, hz: got.first, n, t: now });
+      this.votes.set(got.key, (this.votes.get(got.key) || 0) + got.score * (n / this.least) ** 0.5);
+      this.reads.push({ key: got.key, hz: got.first, n, t: now, alone: alone(got) });
     }
     if (this.votes.size) {
       const [key, votes] = [...this.votes].reduce((m, v) => (v[1] > m[1] ? v : m));
       const all = [...this.votes.values()].reduce((s, v) => s + v, 0);
       const mine = this.reads.filter((r) => r.key === key);
       const longest = Math.max(...mine.map((r) => r.n));
-      const best = mine.filter((r) => r.n === longest).slice(-9).map((r) => r.hz).sort((x, y) => x - y);
+      const latest = mine.filter((r) => r.n === longest).slice(-9);
+      const best = latest.map((r) => r.hz).sort((x, y) => x - y);
       const hz = best[best.length >> 1];
       if (mine.length > 1 && votes / all > 0.6) {
         const off = cents(hz, target(key, this.options));
         // The highest notes are gone before a long look is possible.
-        const sure = longest >= (key > 84 ? 8192 : 16384);
-        this.last = { key, hz, off, sure };
+        const enough = key > 84 ? this.least : this.enough;
+        const mixed = latest.filter((r) => r.alone).length * 2 <= latest.length;
+        const sure = longest >= enough && !mixed;
+        this.last = { key, hz, off, sure, mixed: mixed && longest >= enough };
         this.stale = false;
-        if (sure) this.done[key] = off;
+        this.write(HOLDS);
       }
     }
     return this.view();
+  }
+
+  /** Notes down what is on the screen, once it has been the same for so many ms. It is kept, so it had better be a key. */
+  write(ms) {
+    if (!this.last || !this.last.sure || this.stale) return;
+    const { key, hz, off } = this.last;
+    const held = this.reads.filter((r) => r.key === key && r.alone && r.n >= (key > 84 ? this.least : this.enough));
+    if (held.length > 1 && held[held.length - 1].t - held[0].t >= ms && held.every((r) => Math.abs(cents(r.hz, hz)) < (key > 84 ? 2 : 1) * WITHIN)) this.done[key] = off;
   }
 
   view(fading = false) {
@@ -189,6 +227,7 @@ export function advice(view) {
   if (view.state !== 'note') return { word: 'Play a key', what: 'Play one key and let it ring', how: 'The tuner finds the key by itself.', turn: 0 };
   const { key, off, inTune, sure } = view;
   const by = Math.abs(off);
+  if (view.mixed) return { word: 'Listening', what: 'One key at a time', how: 'Several keys, or talking, cannot be judged.', turn: 0 };
   if (!sure) return { word: 'Listening', what: 'Let it ring a little longer', how: 'Hold the key down.', turn: 0 };
   if (inTune) return { word: 'In tune', what: 'Nothing to do here', how: 'Play the next key.', turn: 0 };
   const side = off < 0 ? 'low' : 'high';

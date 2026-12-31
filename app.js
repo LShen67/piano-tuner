@@ -22,7 +22,8 @@ try {
   const kept = JSON.parse(localStorage.getItem(SAVED)) || {};
   if (kept.a >= A_LOW && kept.a <= A_HIGH) settings.a = Math.round(kept.a);
   if (kept.curve === 'equal') settings.curve = 'equal';
-  for (const [k, v] of Object.entries(kept.done || {})) if (k >= LOWEST && k <= HIGHEST && Math.abs(v) <= 100) done[k] = v;
+  // (A piano at 440 is a whole step out when A is set to 415: such results are kept as well.)
+  for (const [k, v] of Object.entries(kept.done || {})) if (Number.isInteger(Number(k)) && k >= LOWEST && k <= HIGHEST && typeof v === 'number' && Math.abs(v) <= 250) done[Number(k)] = v;
 } catch (err) { /* the usual settings, then */ }
 const keep = () => { try { localStorage.setItem(SAVED, JSON.stringify({ ...settings, done })); } catch (err) { /* only a convenience */ } };
 
@@ -222,7 +223,9 @@ let ear = null;                          // { source, analyser, samples }
 let lookedAt = 0;
 let soundAt = 0;                         // when the microphone last gave anything at all
 let deafTo = 0;                          // our own notes are not listened to
-let lock = null;
+let lock = null;                         // keeps the screen on
+let lockAsked = false;
+let askAgain = 0;
 
 const TROUBLE = {
   NotAllowedError: ['Allow the microphone, then tap Start', 'Inside another app? Open this page in Chrome or Safari.'],
@@ -271,7 +274,6 @@ async function start() {
     songs.skip();
     running = true;
     soundAt = performance.now();
-    stayAwake();
   } catch (err) {
     if (mine !== asking) return;
     letGo();
@@ -295,17 +297,26 @@ function stop(why) {
   problem = why || null;
   reader.clear();
   view = reader.view();
-  if (lock) lock.release().catch(() => {});
-  lock = null;
   if (audio && !songs.playing && performance.now() > deafTo) audio.suspend().catch(() => {});
   keep();
   paint();
 }
-async function stayAwake() {
+/** The screen stays on while the app listens, or plays a song. Asked for at every frame, so nothing is ever left on. */
+async function stayAwake(wanted, now) {
+  if (!wanted) {
+    if (lock) lock.release().catch(() => {});
+    lock = null;
+    return;
+  }
+  if (lock || lockAsked || now < askAgain || !navigator.wakeLock) return;
+  lockAsked = true;
+  askAgain = now + 5000;                 // a phone that says no, as with a low battery, is not asked all the time
   try {
     const got = await navigator.wakeLock.request('screen');
-    if (running) lock = got; else got.release().catch(() => {});
+    got.addEventListener('release', () => { if (lock === got) lock = null; });
+    lock = got;
   } catch (err) { /* the screen may dim, that is all */ }
+  lockAsked = false;
 }
 
 let deaf = false;
@@ -317,7 +328,7 @@ function look(now) {
   }
   lookedAt = now;
   if (now < deafTo || (tab === 'songs' && !songs.listening)) { deaf = true; soundAt = now; return; }
-  if (deaf) { deaf = false; reader.strikes.skip(); songs.skip(); }
+  if (deaf) { deaf = false; reader.skip(); songs.skip(); }
   ear.analyser.getFloatTimeDomainData(ear.samples);
   for (let i = LOOK - 2048; i < LOOK; i += 64) if (Math.abs(ear.samples[i]) > 1e-5) { soundAt = now; break; }
   if (tab === 'songs') { songs.feed(ear.samples, now); return; }
@@ -329,6 +340,7 @@ function look(now) {
   paint();
 }
 function frame(now) {
+  stayAwake(running || songs.playing, now);
   look(now);
   move(now);
   if (tab === 'songs' && (songs.playing || running)) songs.paint();
@@ -393,7 +405,10 @@ $('a-less').addEventListener('click', () => change({ a: Math.max(A_LOW, settings
 $('a-more').addEventListener('click', () => change({ a: Math.min(A_HIGH, settings.a + 1) }));
 for (const kind of ['piano', 'equal']) $('curve-' + kind).addEventListener('change', () => change({ curve: kind }));
 
+let certain = false;                     // was "Clear it all" tapped once already?
 function showReport() {
+  certain = false;
+  text('rep-clear', 'Clear it all');
   const r = report(done);
   const count = Object.keys(done).length;
   const small = window.innerWidth < 560;
@@ -406,7 +421,14 @@ function showReport() {
   $('rep-clear').disabled = !count;
 }
 $('my-piano').addEventListener('click', () => { showReport(); $('report').showModal(); $('report').scrollTop = 0; });
-$('rep-clear').addEventListener('click', () => { done = {}; reader.done = done; keep(); showReport(); paint(); });
+$('rep-clear').addEventListener('click', () => {
+  if (!certain) { certain = true; text('rep-clear', 'Really? Tap again'); return; }
+  done = {};
+  reader.done = done;
+  keep();
+  showReport();
+  paint();
+});
 $('guide').addEventListener('click', () => { $('pic-pin').innerHTML = pin(view.state === 'note' && view.off > 0 && !view.inTune ? -1 : 1, true); $('help').showModal(); $('help').scrollTop = 0; });
 $('how-to').addEventListener('click', () => { $('pic-hand').innerHTML = hand(); $('hand').showModal(); $('hand').scrollTop = 0; });
 for (const d of ['settings', 'report', 'help', 'hand']) $(d).addEventListener('click', (ev) => { if (ev.target === $(d)) $(d).close(); });

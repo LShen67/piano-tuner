@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { stretch } from '../ear.js';
 import { Reader, advice, allowed, report, stringsOf, where } from '../reader.js';
-import { RATE, chance, mix, note, play } from './helpers.mjs';
+import { RATE, chance, mix, note, play, talk } from './helpers.mjs';
 
 const fresh = (more = {}) => new Reader(RATE, { a: 440, curve: 'piano', only: null, ...more });
 /** What stood on the screen in the end, and every key that was shown as sure on the way. */
@@ -40,6 +40,71 @@ test('a hum and a knock are no key', () => {
   assert.equal(listen(fresh(), mix(2, [[0, hum]])).last.state, 'quiet');
   const knock = Float32Array.from({ length: 3000 }, (_, i) => (chance() - 0.5) * 0.5 * Math.exp(-i / 300));
   assert.equal(listen(fresh(), mix(2, [[0.5, knock]])).last.state, 'quiet');
+});
+
+test('a soft key after a loud one is noticed', () => {
+  chance(5);
+  for (const [loud, soft] of [[60, 72], [55, 64], [64, 60], [62, 69]]) {
+    const reader = fresh();
+    listen(reader, mix(3.2, [[0.3, note(loud, 1.3, { loud: 0.5 })], [1.8, note(soft, 1.3, { loud: 0.05 })]], 0.0002));
+    assert.ok(soft in reader.done, `${soft} after ${loud}`);
+  }
+});
+
+test('talking is hardly ever written down', () => {
+  chance(9);
+  let written = 0;
+  for (let round = 0; round < 6; round += 1) {
+    const reader = fresh();
+    listen(reader, talk(6));
+    written += Object.keys(reader.done).length;
+  }
+  assert.ok(written <= 3, `${written} keys in 36 seconds`);
+});
+
+test('two keys at once are not written down as a third one', () => {
+  chance(11);
+  for (const [low, high] of [[53, 60], [57, 64], [55, 60], [58, 62]]) {
+    const reader = fresh();
+    listen(reader, mix(2, [[0.3, note(low, 1.6)], [0.31, note(high, 1.6)]]));
+    assert.deepEqual(Object.keys(reader.done).filter((k) => ![low, high].includes(Number(k))), [], `${low} and ${high}`);
+  }
+});
+
+test('a chosen key is not taken for the one an octave away', () => {
+  chance(3);
+  for (const key of [48, 60, 67]) {
+    for (const only of [key - 12, key + 12]) {
+      const reader = fresh({ only });
+      listen(reader, mix(1.6, [[0.3, note(key, 1.2)]]));
+      assert.deepEqual(reader.done, {}, `${key} for ${only}`);
+    }
+  }
+});
+
+test('a note of the app itself is not added to the reading before it', () => {
+  chance(5);
+  const reader = fresh();
+  // C is 14 cents low. After 0.6 seconds the app sounds a C that is right, half a second late as through a loudspeaker without wires.
+  const sound = mix(6, [[0.3, note(60, 1.5, { off: -14, loud: 0.05 })], [1.4, note(60, 3, { loud: 0.3 })]]);
+  let deaf = false;
+  play(sound, (samples, now) => {
+    if (now > 900 && now < 4100) { deaf = true; return; }
+    if (deaf) { deaf = false; reader.skip(); }
+    reader.feed(samples, now);
+  });
+  assert.ok(Math.abs(reader.done[60] + 14) < 2, String(reader.done[60]));
+});
+
+test('microphones of 16000 and 96000 samples a second', () => {
+  for (const rate of [16000, 96000]) {
+    chance(5);
+    const keys = [60, 43, 79, 64];
+    const reader = new Reader(rate, { a: 440, curve: 'piano', only: null });
+    play(mix(4, keys.map((k, i) => [0.3 + i * 0.85, note(k, 0.8, { off: stretch(k) - 7, rate })]), 0.001, rate), (samples, now) => reader.feed(samples, now), 60, rate);
+    assert.deepEqual(Object.keys(reader.done).map(Number).sort(), [...keys].sort(), String(rate));
+    for (const k of keys) assert.ok(Math.abs(reader.done[k] + 7) < 2, `${k} at ${rate}: ${reader.done[k]}`);
+  }
 });
 
 test('the words: small faults are left alone, large ones are for a technician', () => {

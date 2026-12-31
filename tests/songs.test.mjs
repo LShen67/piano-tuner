@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { SONGS } from '../songs.js';
 import { Follower } from '../follow.js';
 import { remark } from '../play.js';
-import { RATE, chance, mix, note, play } from './helpers.mjs';
+import { RATE, chance, knock, mix, note, play } from './helpers.mjs';
 
 test('the songs: known keys, one hand, whole bars', () => {
   assert.equal(SONGS.length, 8);
@@ -23,10 +23,10 @@ test('in the five-key songs every key keeps its own finger', () => {
   }
 });
 
-const perform = (song, { pace, rings, loud = 0.2, a = 440, up = 0 }) => {
+const perform = (song, { pace, rings, loud = 0.2, a = 440, up = 0, rate = RATE }) => {
   let at = 0.4;
-  const parts = song.notes.map((n) => { const p = [at, note(n.key + up, Math.min(3, pace * n.beats * 0.95 + rings), { loud: loud * (0.7 + chance() * 0.6), off: (chance() - 0.5) * 20, a })]; at += Math.max(0.3, pace * n.beats) + n.rest * pace; return p; });
-  return mix(at + 0.8, parts);
+  const parts = song.notes.map((n) => { const p = [at, note(n.key + up, Math.min(3, pace * n.beats * 0.95 + rings), { loud: loud * (0.7 + chance() * 0.6), off: (chance() - 0.5) * 20, a, rate })]; at += Math.max(0.3, pace * n.beats) + n.rest * pace; return p; });
+  return mix(at + 0.8, parts, 0.001, rate);
 };
 for (const [name, how] of Object.entries({
   'played neatly': { pace: 0.5, rings: 0 },
@@ -46,6 +46,27 @@ for (const [name, how] of Object.entries({
     }
   });
 }
+
+for (const [name, song, rate, ms] of [['a headset that gives 16000 samples a second', SONGS[0], 16000, 60], ['a phone so busy that it looks only every 0.24 seconds', SONGS[3], RATE, 240]]) {
+  test(`${song.name} is followed with ${name}`, () => {
+    chance(17);
+    const follow = new Follower(song, rate, 440);
+    play(perform(song, { pace: 0.5, rings: 0.1, rate }), (samples, now) => follow.feed(samples, now), ms, rate);
+    assert.ok(follow.finished, `stopped at note ${follow.step + 1}`);
+  });
+}
+
+test('a knock while a key still rings does not count as the same key again', () => {
+  chance(6);
+  const song = { notes: [60, 60, 60].map((key) => ({ key })) };
+  let went = 0;
+  for (const at of [0.6, 0.7, 0.8, 0.9, 1, 1.1]) {
+    const follow = new Follower(song, RATE, 440);
+    play(mix(1.7, [[0.3, note(60, 1.3)], [at, knock()]]), (samples, now) => follow.feed(samples, now));
+    if (follow.step !== 1) went += 1;
+  }
+  assert.ok(went < 2, `${went} of 6 knocks`);
+});
 
 test('a wrong key does not count, and is named with the way to go', () => {
   const song = SONGS[0];

@@ -54,6 +54,9 @@ export function songsPage(app) {
     if (follow.played(key)) good = performance.now();
     paint();
   });
+  // iPhones and iPads let a page sound after a tap, but not at the touch itself, where the keys above already answer.
+  const unlock = () => app.context().resume().catch(() => {});
+  $('p-piano').addEventListener('click', () => { if (song) unlock(); });
 
   function open(s) {
     song = s;
@@ -78,6 +81,7 @@ export function songsPage(app) {
     $('songs-one').hidden = false;
     shown = '';
     $('score').scrollTop = 0;
+    unlock();
     paint();
   }
   function leave() {
