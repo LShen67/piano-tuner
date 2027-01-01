@@ -24,6 +24,7 @@ Eighteen tunes for the right hand, the easiest first. Six of them need only the 
 - **No piano at hand?** The keys on the screen sound, and count.
 - The screen stays on while a song is open, and while the app listens. After 20 minutes without a touch or listening it may go off again.
 - **Not interested in a song any more?** "Remove songs" under the list takes it away, and puts it back. That is remembered on the device.
+- **"Add my own song"** is for any other tune. Choose how many beats a note lasts, tap its key, and so on; fingers and rests if you like. It is saved as you write, on this device only and sent nowhere, so it can also be a song that could not be published here. It then works like the others.
 - Playing an octave higher or lower is fine, and so is a piano that is low as a whole.
 
 | Song | Notes from | Fingers from |
@@ -76,6 +77,7 @@ Some of those files seem to carry the wrong name: the loud "A0" sounds a B flat,
 | `follow.js` | Follows someone who plays a song: only what is new since the last strike counts |
 | `songs.js` | The tunes |
 | `play.js`, `shelf.js` | The Songs tab, and the list of songs |
+| `own.js` | Writing a song of your own |
 | `keys.js`, `pictures.js`, `sound.js` | The keys on the screen, the small pictures, a note to listen to |
 | `app.js` | The microphone, the picture, the settings |
 | `sw.js`, `tools/stamp.mjs` | A copy for use without the internet. After changing any file run `node tools/stamp.mjs` |

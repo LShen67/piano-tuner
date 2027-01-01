@@ -2,7 +2,7 @@
 
 const $ = (id) => document.getElementById(id);
 
-/** songs: [{ id, name, about }]. saved: the name to remember it under. open(song): one was chosen. */
+/** songs: [{ id, name, about }]. saved: the name to remember it under. open(song): one was chosen. -> { show(songs) } for another list */
 export function shelf(songs, saved, open) {
   let changing = false;
   let gone = [];
@@ -11,18 +11,21 @@ export function shelf(songs, saved, open) {
     if (Array.isArray(kept)) gone = songs.map((s) => s.id).filter((id) => kept.includes(id));
   } catch (err) { /* all of them, then */ }
 
-  const cards = songs.map((s) => {
+  const card = (s) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.id = 'song-' + s.id;
-    b.innerHTML = `<b>${s.name}</b><span>${s.about}</span><em></em>`;
+    b.innerHTML = '<b></b><span></span><em></em>';
+    b.querySelector('b').textContent = s.name;              // it may be one that somebody typed
+    b.querySelector('span').textContent = s.about;
     b.addEventListener('click', () => (changing ? move(s, b) : open(s)));
     return b;
-  });
+  };
+  let cards = songs.map(card);
 
-  function move(s, card) {
+  function move(s, b) {
     const back = gone.includes(s.id);
-    const next = card.nextElementSibling || card.previousElementSibling || $('song-change');
+    const next = b.nextElementSibling || b.previousElementSibling || $('song-change');
     gone = back ? gone.filter((id) => id !== s.id) : [...gone, s.id];
     try { localStorage.setItem(saved, JSON.stringify(gone)); } catch (err) { /* only until the page is closed */ }
     show();
@@ -49,4 +52,5 @@ export function shelf(songs, saved, open) {
   $('song-change').addEventListener('click', () => change(!changing));
   $('tab-tuner').addEventListener('click', () => change(false));       // the next time, a tap opens a song again
   show();
+  return { show(others) { songs = others; cards = songs.map(card); gone = gone.filter((id) => songs.some((s) => s.id === id)); show(); } };
 }

@@ -6,7 +6,7 @@ import { where } from './reader.js';
 const spoken = (key) => `${keyName(key).replace('♯', ' sharp').replace('♭', ' flat')}, ${where(key).replace('♯', ' sharp').replace('♭', ' flat')}`;
 
 /** onDown(key): at the touch, not at the letting go, as on a piano. -> { button(key), all, range(from, to) } */
-export function keyboard(host, from, to, onDown, { letters = () => true } = {}) {
+export function keyboard(host, from, to, onDown, { letters = () => true, numbers = to - from > 30 } = {}) {
   const buttons = new Map();
   const whites = [];
   for (let key = from; key <= to; key += 1) if (!isBlack(key)) whites.push(key);
@@ -16,7 +16,7 @@ export function keyboard(host, from, to, onDown, { letters = () => true } = {}) 
     b.className = isBlack(key) ? 'key black' : 'key white';
     b.dataset.key = key;
     b.setAttribute('aria-label', spoken(key));
-    b.innerHTML = `<span class="mark" aria-hidden="true"></span>${!isBlack(key) && letters(key) ? `<span class="letter" aria-hidden="true">${keyName(key)}${key % 12 === 0 && to - from > 30 ? `<small>${octave(key)}</small>` : ''}</span>` : ''}`;
+    b.innerHTML = `<span class="mark" aria-hidden="true"></span>${!isBlack(key) && letters(key) ? `<span class="letter" aria-hidden="true">${keyName(key)}${key % 12 === 0 && numbers ? `<small>${octave(key)}</small>` : ''}</span>` : ''}`;
     buttons.set(key, b);
     host.append(b);
   };

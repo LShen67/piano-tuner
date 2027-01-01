@@ -5,11 +5,11 @@ import { shelf } from './shelf.js';
 import { Follower } from './follow.js';
 import { equal, keyName } from './ear.js';
 import { keyboard } from './keys.js';
-import { strike } from './sound.js';
+import { recital, strike } from './sound.js';
+import { HIGHEST, LOWEST, ownPage, span } from './own.js';
 
-const BEAT = 0.62;                       // seconds: an easy pace
-const FROM = Math.min(...SONGS.map((s) => s.from));
-const TO = Math.max(...SONGS.map((s) => s.to));
+const FROM = Math.min(LOWEST, ...SONGS.map((s) => s.from));
+const TO = Math.max(HIGHEST, ...SONGS.map((s) => s.to));
 const $ = (id) => document.getElementById(id);
 const text = (id, words) => { if ($(id).textContent !== words) $(id).textContent = words; };
 const spoken = (name) => name.replace('♭', ' flat').replace('♯', ' sharp');
@@ -28,12 +28,14 @@ export function remark(hint, goal, apart = 0) {
 export function songsPage(app) {
   let song = null;
   let follow = null;
-  let player = null;                     // the song played to you: { ctx, notes: [{ i, at, end }], sounds }
+  let player = null;                     // the song played to you: a recital
   let tiles = [];
   let shown = '';
+  let seen = [60, 72];                   // the keys on the screen, from and to
   let good = 0;                          // when a right key was last played
 
-  shelf(SONGS, 'piano-tuner-removed', open);
+  const own = ownPage(app, { changed: (mine) => list.show([...mine, ...SONGS]), closed: (s) => { if (s) open(s); } });
+  const list = shelf([...own.songs(), ...SONGS], 'piano-tuner-removed', open);
 
   // The keys on the screen: they sound, and they count, so a song can be tried without a piano.
   const keys = keyboard($('p-piano'), FROM, TO, (key) => {
@@ -47,7 +49,7 @@ export function songsPage(app) {
     if (follow.finished) return;
     if (follow.played(key)) good = performance.now();
     paint();
-  });
+  }, { numbers: false });
   // iPhones and iPads let a page sound after a tap, but not at the touch itself, where the keys above already answer.
   const unlock = () => app.context().resume().catch(() => {});
   $('p-piano').addEventListener('click', () => { if (song) unlock(); });
@@ -64,7 +66,7 @@ export function songsPage(app) {
         const t = document.createElement('span');
         t.className = 'note';
         t.style.flex = `${n.beats} 1 0`;
-        t.innerHTML = `<b>${n.name}</b><i>${n.finger}</i><small>${n.word}</small>`;
+        t.innerHTML = `<b>${n.name}</b><i>${n.finger || ''}</i><small>${n.word}</small>`;
         tiles.push(t);
         row.append(t);
       }
@@ -74,10 +76,18 @@ export function songsPage(app) {
     $('songs-all').hidden = true;
     $('songs-one').hidden = false;
     shown = '';
-    keys.range(s.from, s.to);
+    look(s.notes[0]);
+    $('song-edit').hidden = !s.own;
     $('score').scrollTop = 0;
     unlock();
     paint();
+  }
+  /** Shows the keys of the whole song, or when they are too many for the screen, those of this line, or of this octave. */
+  function look(note) {
+    const most = window.innerWidth >= 700 ? 26 : 21;       // half steps: two octaves, or a little less
+    seen = song.to - song.from <= most ? [song.from, song.to] : span(song.notes.filter((n) => n.row === note.row).map((n) => n.key));
+    if (seen[1] - seen[0] > most) { const c = Math.min(HIGHEST - 12, note.key - (note.key % 12)); seen = [c, c + 12]; }
+    keys.range(...seen);
   }
   function leave() {
     quiet(true);
@@ -102,33 +112,13 @@ export function songsPage(app) {
     const ctx = app.context();
     app.sounded(true);
     app.wake(ctx).catch(() => { if (player && player.ctx === ctx) { app.sounded(false); quiet(); } });
-    let at = ctx.currentTime + 0.15;
-    const notes = [];
     const from = follow.finished ? 0 : song.notes.findIndex((n) => n.row === follow.now.row);       // from the start of this line
-    for (let i = from; i < song.notes.length; i += 1) {
-      const n = song.notes[i];
-      if (i > from) at += n.rest * BEAT;
-      const long = n.beats * BEAT;
-      notes.push({ i, at, end: at + long, hz: equal(n.key, app.settings.a), key: n.key, long });
-      at += long;
-    }
-    player = { ctx, notes, sounds: [], next: 0 };
-    ahead();
+    player = recital(ctx, song.notes, app.settings.a, from);
     paint();
-  }
-  /** Only the next second or so is handed to the sound system, so that Stop is a stop. */
-  function ahead() {
-    const { ctx, notes, sounds } = player;
-    while (player.next < notes.length && notes[player.next].at < ctx.currentTime + 1) {
-      const n = notes[player.next];
-      if (n.at > ctx.currentTime - 0.05) sounds.push(strike(ctx, n.key, n.hz, Math.max(n.at, ctx.currentTime), 2, Math.min(2, n.long * 1.05)));
-      if (sounds.length > 6) sounds.shift();
-      player.next += 1;
-    }
   }
   function quiet(silently) {
     if (!player) return;
-    for (const s of player.sounds) s.stop();
+    player.stop();
     player = null;
     app.deafen(600);
     if (!silently) paint();
@@ -161,39 +151,38 @@ export function songsPage(app) {
     const state = app.state();
     let at = follow.step;
     if (player) {
-      const t = player.ctx.currentTime;
-      const n = player.notes.find((x) => t < x.end);
-      if (!n) { quiet(); return; }
-      at = n.i;
-      ahead();
+      const i = player.ahead();
+      if (i === null) { quiet(); return; }
+      at = i;
     }
     const note = song.notes[at];
     const next = song.notes[at + 1];
     const done = follow.finished && !player;
     text('song-name', song.name);
     text('p-what', done ? 'Well done!' : `Play ${note.name}`);
-    text('p-how', done ? 'Tap Again to play it once more.' : `with finger ${note.finger}, ${FINGERS[note.finger]}`);
-    text('p-then', done ? '' : next ? `Then ${next.name}, finger ${next.finger}` : 'Then: the end');
+    text('p-how', done ? 'Tap Again to play it once more.' : note.finger ? `with finger ${note.finger}, ${FINGERS[note.finger]}` : 'with any finger');
+    text('p-then', done ? '' : next ? `Then ${next.name}${next.finger ? `, finger ${next.finger}` : ''}` : 'Then: the end');
     text('p-say', says(state));
     $('songs-one').classList.toggle('good', !player && (done || (!follow.hint && follow.step > 0 && performance.now() - good < 1500)));
     $('songs-one').classList.toggle('oops', !player && !!follow.hint && !done);
     const now = `${at}/${follow.step}/${done}/${!!player}/${follow.hint && follow.hint.key}`;
     if (now !== shown) {
       shown = now;
+      look(note);
       tiles.forEach((t, i) => {
         t.classList.toggle('now', !done && i === at);
         t.classList.toggle('done', !player && (done || i < follow.step));
       });
       // The wrong key, where they played it: with the same name there may be two on the screen.
       const played = !player && !done && follow.hint ? follow.hint.key - 12 * follow.apart : null;
-      const same = played === null ? [] : [...keys.all.keys()].filter((key) => key >= song.from && key <= song.to && (key - played) % 12 === 0);
+      const same = played === null ? [] : [...keys.all.keys()].filter((key) => key >= seen[0] && key <= seen[1] && (key - played) % 12 === 0);
       const slip = same.sort((x, y) => Math.abs(x - played) - Math.abs(y - played))[0];
       for (const [key, b] of keys.all) {
         const goal = !done && key === note.key;
         b.classList.toggle('goal', goal);
         b.classList.toggle('wrong', key === slip);
         const mark = b.querySelector('.mark');
-        const words = goal ? String(note.finger) : '';
+        const words = goal ? String(note.finger || '♪') : '';
         if (mark.textContent !== words) mark.textContent = words;
       }
       row = tiles[at].parentNode;
@@ -217,14 +206,15 @@ export function songsPage(app) {
   });
   $('p-song').addEventListener('click', () => { if (player) quiet(); else hearSong(); });
   $('song-close').addEventListener('click', leave);
+  $('song-edit').addEventListener('click', () => { const { id } = song; leave(); own.open(id); });
 
   return {
     paint,
-    quiet,
+    quiet(silently) { quiet(silently); own.quiet(); },
     renew,
-    get open() { return !!song; },
+    get open() { return !!song || own.writing; },
     get listening() { return !!song && !player; },
-    get playing() { return !!player; },
+    get playing() { return !!player || own.playing; },
     get at() { return follow && { step: follow.step, finished: follow.finished, hint: follow.hint }; },
     feed(samples, now) {
       const step = follow.step;

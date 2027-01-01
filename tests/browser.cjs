@@ -188,6 +188,60 @@ function wav(file, x, rate) {
       const request = () => new Promise((ok) => { setTimeout(() => { window.held += 1; const lock = new EventTarget(); lock.release = () => { window.held -= 1; lock.dispatchEvent(new Event('release')); return Promise.resolve(); }; ok(lock); }, 200); });
       Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true });
     }) }),
+    () => run('a song of my own', 'song', PHONE, async (page) => {
+      const write = async (k) => { const b = await page.locator(`#own-piano [data-key="${k}"]`).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height * 0.85); };
+      const beats = (name) => page.locator('#own-beats button', { hasText: new RegExp(`^${name}$`) }).click();
+      const notes = () => page.evaluate(() => [...document.querySelectorAll('#own-score .note')].map((t) => t.textContent).join(' '));
+      await page.click('#tab-songs'); await page.click('#own-new');
+      check('it starts empty and says what to do', await page.isVisible('#own-empty') && await page.isDisabled('#own-hear'));
+      await page.fill('#own-name', '<b>Mine</b> & yours');
+      // Hot Cross Buns, as the pretend piano plays it
+      const buns = SONGS[0].notes; let last = 1;
+      for (const n of buns) { if (n.beats !== last) await beats({ 0.5: '½', 1: '1', 2: '2' }[n.beats]); last = n.beats; await write(n.key); }
+      check('every tap is a note, with its length', (await notes()).startsWith('E1 D1 C2 E1 D1 C2 C½ C½'), await notes());
+      await page.locator('#own-score .note').nth(1).click(); await page.locator('#own-fingers button', { hasText: '2' }).click(); await beats('1½');
+      check('a note can be changed later', (await notes()).startsWith('E1 D21½ C2'), await notes());
+      await page.locator('#own-score .note').nth(1).click(); await page.click('#own-rest'); check('a rest comes after the chosen note', (await notes()).startsWith('E1 D21½ rest2 C2'), await notes());
+      await page.click('#own-erase'); check('and can be erased', (await notes()).startsWith('E1 D21½ C2') && !/rest/.test(await notes()), await notes());
+      await page.locator('#own-score .note').nth(1).click(); await write(65); check('the key of a note can be changed', (await notes()).startsWith('E1 F21½ C2'), `${await notes()} ${await words(page, 'own-said')}`); await write(62); await beats('1'); await page.locator('#own-score .note').nth(1).click();
+      check('back as it was', (await notes()).startsWith('E1 D21 C2 E1'), await notes());
+      await page.click('#own-hear'); await page.waitForTimeout(900);
+      check('it can be heard', (await words(page, 'own-hear')) === 'Stop'); await page.click('#own-hear'); check('and stopped', (await words(page, 'own-hear')) === 'Hear it');
+      await page.reload(); await page.click('#tab-songs');
+      check('left without Done, it is kept all the same', (await page.textContent('#song-own-1 b')) === '<b>Mine</b> & yours' && (await page.textContent('#song-own-1 span')) === `My own song. ${buns.length} notes`, await page.textContent('#song-own-1'));
+      await page.click('#song-own-1');
+      check('without a finger it says so', (await words(page, 'p-how')) === 'with any finger', await words(page, 'p-how'));
+      await page.click('#p-next'); check('and with one, which', /finger 2/.test(await words(page, 'p-how'))); await page.click('#p-back');
+      await page.click('#p-listen'); await page.waitForFunction(() => window.tuner.song.finished, null, { timeout: 25000 }).catch(() => {});
+      check('played on the piano, it is followed to the end', await page.evaluate(() => window.tuner.song.finished));
+      await page.click('#song-edit'); check('Edit opens it again', (await page.inputValue('#own-name')) === '<b>Mine</b> & yours' && !(await page.evaluate(() => window.tuner.running)));
+      await page.click('#own-delete'); check('deleting asks first', (await words(page, 'own-delete')) === 'Really?' && (await notes()).length > 9);
+      await page.click('#own-delete'); check('then it is gone', await page.isVisible('#songs-all') && !(await page.locator('#song-own-1').count()) && await page.evaluate(() => localStorage.getItem('piano-tuner-own')) === '[]');
+      await page.click('#own-new'); await page.click('#own-done'); check('an empty one is not kept', !(await page.locator('[id^=song-own]').count()) && await page.isVisible('#songs-all'));
+      await page.click('#song-buns'); check('the other songs have no Edit', !(await page.isVisible('#song-edit')));
+    }),
+    () => run('writing on every screen', null, PHONE, async (page) => {
+      await page.evaluate(() => localStorage.setItem('piano-tuner-own', JSON.stringify([{ id: 'own-1', name: 'A rather long name for a song of my own', notes: Array.from({ length: 60 }, (_, i) => ({ key: i % 9 === 8 ? 0 : 48 + ((i * 7) % 37), beats: [0.25, 0.5, 0.75, 1, 1.5, 2][i % 6], finger: i % 6 })) }])));
+      await page.reload(); await page.click('#tab-songs');
+      for (const [w, h] of [[320, 568], [360, 640], [412, 839], [568, 320], [667, 375], [844, 390], [768, 1024], [820, 1180], [1024, 690], [1180, 820], [1366, 1024]]) {
+        await page.setViewportSize({ width: w, height: h });
+        const look = () => page.evaluate(() => {
+          const out = []; const at = (i) => document.getElementById(i).getBoundingClientRect();
+          const parts = ['own-bar', 'own-paper', 'own-beats', 'own-fingers', 'own-tools', 'own-piano'];
+          parts.forEach((a, i) => { const p = at(a); if (p.bottom > innerHeight + 1 || p.right > innerWidth + 1) out.push(`${a} is off the screen`); parts.slice(i + 1).forEach((b) => { const q = at(b); if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) out.push(`${a} is over ${b}`); }); });
+          for (const b of document.querySelectorAll('#songs-own button:not(.key)')) if (b.offsetParent && b.scrollWidth > b.clientWidth + 1) out.push(`${b.textContent} is cut`);
+          if (at('own-paper').height < 68) out.push(`only ${at('own-paper').height} for the notes`);
+          if (at('own-piano').height < 78) out.push(`keys only ${at('own-piano').height} high`);
+          return out;
+        });
+        const bad = [];
+        await page.click('#own-new'); await page.locator('#own-piano .white:not([hidden])').nth(3).click({ position: { x: 5, y: 75 } }); await page.click('#own-erase'); bad.push(...await look());
+        await page.click('#own-done'); await page.click('#song-own-1');
+        bad.push(...await page.evaluate(() => { const out = new Set(); for (let k = 0; k < 99; k += 1) { const g = document.querySelector('#p-piano .goal'); const r = g && g.getBoundingClientRect(); if (!r || r.width < 8 || r.right > innerWidth + 1) out.add('the key to play is not on the screen'); if (r && !g.classList.contains('black') && r.width < 18) out.add(`keys only ${r.width.toFixed(0)} wide`); if (document.getElementById('p-next').disabled) break; document.getElementById('p-next').click(); } for (const t of document.querySelectorAll('#score .note')) if (t.getBoundingClientRect().right > innerWidth) out.add('a note is off the side'); return [...out]; }));
+        await page.click('#song-edit'); bad.push(...await look()); await page.click('#own-done'); await page.click('#song-close');
+        check(`${w} x ${h}: writing and playing fit`, !bad.length, [...new Set(bad)].slice(0, 5).join('; '));
+      }
+    }),
     () => run('songs removed and put back', null, PHONE, async (page) => {
       const ALLSONGS = SONGS.map((s) => s.id);
       const ids = (where) => page.evaluate((w) => [...document.querySelectorAll(`#${w} button`)].map((b) => b.id.slice(5)), where);

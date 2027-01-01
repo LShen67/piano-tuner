@@ -1,6 +1,6 @@
 // Piano tuner: a note to listen to, made here. A few overtones that die away, the high ones first, a little sharp as on a real string.
 
-import { stiffness } from './ear.js';
+import { equal, stiffness } from './ear.js';
 
 const kept = new Map();
 function made(ctx, key, hz, seconds) {
@@ -37,4 +37,35 @@ export function strike(ctx, key, hz, at = ctx.currentTime, seconds = 2, long = s
   source.start(at);
   if (long < seconds) { out.gain.setValueAtTime(1, at + long); out.gain.setTargetAtTime(0, at + long, 0.05); source.stop(at + long + 0.4); }
   return { stop() { try { out.gain.cancelScheduledValues(0); out.gain.setTargetAtTime(0, ctx.currentTime, 0.03); source.stop(ctx.currentTime + 0.2); } catch (err) { /* it had ended */ } } };
+}
+
+const BEAT = 0.62;                       // seconds: an easy pace
+
+/**
+ * Plays notes, from number `from` on. notes: [{ key, beats, rest }]. Only the next second or so is handed to the sound system,
+ * so that a stop is a stop: call ahead() often. -> { ctx, ahead(), stop() }   ahead: -> the number of the note now, null at the end
+ */
+export function recital(ctx, notes, a, from) {
+  let at = ctx.currentTime + 0.15;
+  const plan = [];
+  for (let i = from; i < notes.length; i += 1) {
+    if (i > from) at += notes[i].rest * BEAT;
+    const long = notes[i].beats * BEAT;
+    plan.push({ i, at, end: at + long, key: notes[i].key, long });
+    at += long;
+  }
+  const sounds = [];
+  let next = 0;
+  const ahead = () => {
+    while (next < plan.length && plan[next].at < ctx.currentTime + 1) {
+      const n = plan[next];
+      if (n.at > ctx.currentTime - 0.05) sounds.push(strike(ctx, n.key, equal(n.key, a), Math.max(n.at, ctx.currentTime), 2, Math.min(2, n.long * 1.05)));
+      if (sounds.length > 8) sounds.shift();
+      next += 1;
+    }
+    const now = plan.find((n) => ctx.currentTime < n.end);
+    return now ? now.i : null;
+  };
+  ahead();
+  return { ctx, ahead, stop() { for (const s of sounds) s.stop(); } };
 }

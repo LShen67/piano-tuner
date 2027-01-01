@@ -54,6 +54,7 @@
     <div id="songs-all">
       <h2>Play a first song</h2>
       <p>For the right hand. The easiest song comes first. No piano here? Tap the keys on the screen.</p>
+      <button type="button" id="own-new">Add my own song</button>
       <p id="song-said" role="status"></p>
       <div id="song-list"></div>
       <p id="song-none" hidden>No songs are left. Tap the button below to put one back.</p>
@@ -70,6 +71,7 @@
       <div id="song-bar">
         <button type="button" id="song-close">All songs</button>
         <h2 id="song-name"></h2>
+        <button type="button" id="song-edit" hidden>Edit</button>
       </div>
       <div id="p-now">
         <p id="p-what"></p>
@@ -85,6 +87,33 @@
         <button type="button" id="p-next">Next</button>
         <button type="button" id="p-song">Hear the song</button>
       </div>
+    </div>
+    <div id="songs-own" hidden>
+      <div id="own-bar">
+        <button type="button" id="own-done">Done</button>
+        <input id="own-name" type="text" maxlength="40" placeholder="Name of the song" aria-label="Name of the song" autocomplete="off" enterkeyhint="done">
+        <button type="button" id="own-delete">Delete song</button>
+      </div>
+      <div id="own-paper">
+        <div id="own-empty">
+          <p><b>Tap the keys below to write your song.</b></p>
+          <p>Choose how many beats a note lasts, then tap its key. To change a note later, tap it here first.</p>
+          <p>It is saved by itself, on this device only.</p>
+        </div>
+        <div id="own-score" hidden></div>
+        <p id="own-said" role="status"></p>
+        <p id="own-lost" hidden>This device does not let the page save. The song is gone when you close it.</p>
+      </div>
+      <div class="own-row" role="group" aria-label="Length of the note"><span>Beats</span><div id="own-beats"></div></div>
+      <div class="own-row" role="group" aria-label="Finger"><span>Finger</span><div id="own-fingers"></div></div>
+      <div id="own-tools">
+        <button type="button" id="own-lower">Lower</button>
+        <button type="button" id="own-higher">Higher</button>
+        <button type="button" id="own-rest">Rest</button>
+        <button type="button" id="own-erase">Erase</button>
+        <button type="button" id="own-hear">Hear it</button>
+      </div>
+      <div id="own-piano" data-play="yes" role="group" aria-label="Keys to write with"></div>
     </div>
   </section>
 </div>
