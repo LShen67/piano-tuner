@@ -7,8 +7,8 @@ import { isBlack } from '../ear.js';
 import { RATE, chance, knock, mix, note, perform, play } from './helpers.mjs';
 
 test('the songs: on the keys shown, one hand, whole bars', () => {
-  assert.equal(SONGS.length, 18);
-  assert.equal(new Set(SONGS.map((s) => s.id)).size, 18);
+  assert.equal(SONGS.length, 19);
+  assert.equal(new Set(SONGS.map((s) => s.id)).size, 19);
   for (const s of SONGS) {
     assert.ok(!isBlack(s.from) && !isBlack(s.to), `${s.name}: a black key at the edge`);
     for (const n of s.notes) {

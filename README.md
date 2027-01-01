@@ -1,6 +1,6 @@
 # Piano tuner
 
-Play a key and see whether it is in tune, and by how much. Then learn eighteen easy songs, with the app listening along.
+Play a key and see whether it is in tune, and by how much. Then learn nineteen easy songs, with the app listening along.
 
 It is a web page. It works in Chrome and Safari, can be added to the Home Screen, and then works without the internet. The sound never leaves the device.
 
@@ -17,7 +17,7 @@ There seems to be no official limit in cents for when a piano needs more than an
 
 ## The songs
 
-Eighteen tunes for the right hand, the easiest first. Six of them need only the five white keys from middle C, with one finger for each.
+Nineteen tunes for the right hand, the easiest first. Six of them need only the five white keys from middle C, with one finger for each.
 
 - **It waits for you.** It goes on when it hears the right key, however long that takes, also when earlier notes still ring. It does not judge the rhythm.
 - **A wrong key is named,** with the way to go: "That was F. E is just to the left."
@@ -44,13 +44,14 @@ Eighteen tunes for the right hand, the easiest first. Six of them need only the 
 | Amazing Grace, in F | [Wikipedia](https://en.wikipedia.org/wiki/Amazing_Grace) | Yamaha p. 60, and worked out from it where it prints none |
 | Brahms' Lullaby, in C | [Wikipedia](https://en.wikipedia.org/wiki/Wiegenlied_(Brahms)) | worked out |
 | Auld Lang Syne, in F | [Wikipedia](https://en.wikipedia.org/wiki/Auld_Lang_Syne), the same in G at [noobnotes](https://noobnotes.net/auld-lang-syne-traditional/) | worked out |
+| River Lanterns (河灯) | tune and words written for this app in January 2027, in the manner of Chinese-style pop ballads: only the five notes C, D, E, G and A | worked out |
 | Jasmine Flower (茉莉花) | [Wikipedia](https://en.wikipedia.org/wiki/Mo_Li_Hua) | worked out |
 | Greensleeves, the verse | [noobnotes](https://noobnotes.net/greensleeves-traditional/); it gives no rhythm, that is the usual one | worked out |
 | Für Elise, the first eight bars | [Wikipedia](https://en.wikipedia.org/wiki/F%C3%BCr_Elise), Yamaha p. 103 | Yamaha; fingers 5 and 4 at the start as at [Hoffman Academy](https://app.hoffmanacademy.com/lessons/piano/fur-elise-beethoven/video/); the rest worked out |
 
 Some songs are moved to another key, so that they lie near middle C. Für Elise is only the right hand here, and slower than Beethoven meant it.
 
-The endings of the phrases in Ode to Joy are written evenly, as beginners' books do. All the tunes and words are in the public domain; Happy Birthday in the United States [since a judgment of 2015](https://www.wipo.int/web/wipo-magazine/articles/in-the-courts-court-confirms-legal-status-of-happy-birthday-to-you-55581) and in the European Union since 2017.
+The endings of the phrases in Ode to Joy are written evenly, as beginners' books do. All the other tunes and words are in the public domain; Happy Birthday in the United States [since a judgment of 2015](https://www.wipo.int/web/wipo-magazine/articles/in-the-courts-court-confirms-legal-status-of-happy-birthday-to-you-55581) and in the European Union since 2017.
 
 The five-finger position is as in [Piano For Dummies](https://www.dummies.com/article/academics-the-arts/music/instruments/piano/how-to-play-the-piano-or-keyboard-in-c-and-g-position-153031/), and the advice for hand and seat as at [Hoffman Academy](https://app.hoffmanacademy.com/blog/top-ten-tips-for-good-piano-posture).
 

@@ -1,4 +1,4 @@
-// Piano tuner: eighteen easy songs for the right hand. Where every note and finger comes from is in the README.
+// Piano tuner: nineteen easy songs for the right hand. Where every note and finger comes from is in the README.
 
 const LETTERS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 export const FINGERS = ['', 'your thumb', 'your pointing finger', 'your middle finger', 'your ring finger', 'your little finger'];
@@ -75,6 +75,15 @@ const LIST = [
     sing(syne[0], 'Should auld ac quain tance be for got'), sing(syne[1], 'and auld - lang - syne'),
     'D5 5 1 For | C5 4 1.5 auld | A4 3 .5 | A4 3 1 lang | F4 1 1 | G4 2 1.5 syne | F4 1 .5 my | G4 2 1 dear', 'D5 5 1 for | C5 4 1.5 auld | A4 2 .5 | A4 2 1 lang | C5 4 1 | D5 5 3 syne',
     sing(syne[0], 'We’ll take a cup of kind ness yet'), sing(syne[1], 'for auld - lang - syne')] },
+  { id: 'lanterns', name: 'River Lanterns 河灯', about: 'New, made for this app: a slow Chinese-style pop song', move: { 0: 'Thumb on D, finger 5 on A.', 2: 'Your hand moves up: thumb on E, finger 5 on the high C.', 3: 'Your hand moves down: thumb on C, finger 5 on G.', 4: 'The chorus, high up: thumb on A, finger 5 on the high E.', 5: 'A little lower: thumb on E, finger 5 on the high C.', 6: 'High up again: thumb on A, finger 5 on the high E.', 7: 'Open your hand: thumb on C, finger 5 on A.' }, lines: [
+    'A4 5 1 夜 | G4 4 .5 色 | E4 2 .5 轻 | G4 4 1.5 轻 | E4 2 .5 落 | D4 1 1 下 | E4 2 3 来',
+    'D4 1 1 一 | E4 2 .5 盏 | G4 4 .5 河 | A4 5 1.5 灯 | G4 4 .5 慢 | E4 2 1 慢 | D4 1 3 开',
+    'A4 3 1 我 | G4 2 .5 把 | E4 1 .5 心 | G4 2 1.5 愿 | A4 3 .5 写 | C5 5 1 成 | A4 3 3 诗',
+    'G4 5 1 随 | E4 3 .5 着 | D4 2 .5 流 | E4 3 1.5 水 | D4 2 .5 到 | D4 2 1 天 | C4 1 3 外',
+    'C5 3 1.5 灯 | D5 4 .5 火 | E5 5 2 啊 | D5 4 .5 别 | C5 3 .5 走 | A4 1 3 远',
+    'G4 2 .5 风 | A4 3 .5 里 | C5 5 1 还 | A4 3 .5 有 | G4 2 .5 你 | E4 1 1 的 | G4 2 4 脸',
+    'C5 3 1.5 等 | D5 4 .5 到 | E5 5 1 明 | D5 4 1 年 | C5 3 .5 春 | D5 4 .5 水 | A4 1 3 暖',
+    'G4 4 .5 我 | A4 5 .5 们 | G4 4 1 再 | E4 3 .5 放 | D4 2 .5 一 | E4 3 1 盏 | C4 1 4 灯'] },
   { id: 'molihua', name: 'Jasmine Flower 茉莉花', about: 'Chinese. White keys only. The hand moves down to a low G', move: { 0: 'Thumb on E, finger 5 on the high C.', 5: 'Your hand moves down: thumb on C, finger 5 on G.', 7: 'At the last E the thumb goes under: the hand moves up.', 9: 'Thumb on D. Later finger 2 steps over it, to the low A.', 10: 'Finger 2 on the low A, thumb on the low G.' }, lines: [...molihua, `- 0 1 | ${molihua[0]}`, molihua[1],
     '- 0 1 | G4 2 1 芬 | G4 2 1 芳 | G4 2 1 美 | E4 1 .5 丽 | G4 2 .5 | A4 3 1 满 | A4 3 1 枝 | G4 2 2 桠', 'E4 3 1 又 | D4 2 .5 香 | E4 3 .5 | G4 5 1 又 | E4 3 .5 白 | D4 2 .5', 'C4 1 1 人 | C4 1 .5 人 | D4 2 .5 | C4 1 2 夸',
     'E4 3 .5 让 | D4 2 .5 | C4 1 .5 我 | E4 3 .5 | D4 2 1.5 来 | E4 1 .5 将', 'G4 2 1 你 | A4 3 .5 摘 | C5 5 .5 | G4 2 2 下', 'D4 1 1 送 | E4 2 .5 给 | G4 4 .5 | D4 1 .5 别 | E4 2 .5 | C4 1 .5 人 | A3 2 .5 | G3 1 2 家',
