@@ -176,7 +176,7 @@ function wav(file, x, rate) {
       await page.click('#tab-songs'); await page.click('#song-buns'); await page.click('#p-song'); await page.waitForTimeout(500);
       check('while a song is played', (await held()) === 1);
       await page.click('#p-song'); await page.waitForTimeout(400);
-      check('and not after it', (await held()) === 0, await held());
+      check('and after it, with the song still open', (await held()) === 1); await page.click('#song-close'); await page.waitForTimeout(600); check('and not when the song is closed', (await held()) === 0, await held());
       await page.click('#tab-tuner'); await page.waitForTimeout(5000);
       // On, off by changing the page, and on again, faster than the phone answers.
       await page.click('#start'); await page.waitForFunction(() => window.tuner.running); await page.click('#tab-songs'); await page.click('#tab-tuner'); await page.click('#start'); await page.waitForFunction(() => window.tuner.running); await page.waitForTimeout(500);
@@ -186,6 +186,38 @@ function wav(file, x, rate) {
     }, { before: (page) => page.addInitScript(() => {
       window.held = 0;
       const request = () => new Promise((ok) => { setTimeout(() => { window.held += 1; const lock = new EventTarget(); lock.release = () => { window.held -= 1; lock.dispatchEvent(new Event('release')); return Promise.resolve(); }; ok(lock); }, 200); });
+      Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true });
+    }) }),
+    () => run('the screen stays on for a song', 'silent', PHONE, async (page) => {
+      const held = async () => { await page.waitForTimeout(150); return page.evaluate(() => window.held); };
+      const pass = (minutes) => page.evaluate((m) => { window.skipped += m * 60000; }, minutes);
+      check('the screen may go off before anything is started', (await held()) === 0);
+      await page.click('#tab-songs');
+      await page.click('#song-buns');
+      check('with a song open the screen stays on, without the microphone', (await held()) === 1 && !(await page.evaluate(() => window.tuner.running)));
+      await pass(19);
+      check('still after 19 minutes', (await held()) === 1);
+      await page.click('#p-next');
+      await pass(19);
+      check('a touch starts the time again', (await held()) === 1);
+      await pass(2);
+      check('forgotten, it may go off', (await held()) === 0);
+      await page.click('#p-next');
+      check('and a touch keeps it on again', (await held()) === 1);
+      await page.click('#p-listen');
+      await page.waitForFunction(() => window.tuner.running);
+      await pass(60);
+      check('while it listens, it stays on however long that is', (await held()) === 1);
+      await page.click('#song-close');
+      check('with the song closed, nothing is left on', (await held()) === 0);
+    }, { before: (page) => page.addInitScript(() => {
+      window.held = 0;
+      window.skipped = 0;                          // ms that have gone by without waiting for them
+      const now = performance.now.bind(performance);
+      performance.now = () => now() + window.skipped;
+      const frame = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (f) => frame((t) => f(t + window.skipped));
+      const request = async () => { window.held += 1; const lock = new EventTarget(); lock.release = async () => { window.held -= 1; lock.dispatchEvent(new Event('release')); }; return lock; };
       Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true });
     }) }),
     () => run('no permission', 'silent', PHONE, async (page) => {

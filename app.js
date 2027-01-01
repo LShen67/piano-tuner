@@ -226,6 +226,9 @@ let deafTo = 0;                          // our own notes are not listened to
 let lock = null;                         // keeps the screen on
 let lockAsked = false;
 let askAgain = 0;
+const FORGOTTEN = 20 * 60000;            // ms: a song left open and untouched this long no longer keeps the screen on
+let touchedAt = 0;
+for (const kind of ['pointerdown', 'keydown']) window.addEventListener(kind, () => { touchedAt = performance.now(); }, true);
 
 const TROUBLE = {
   NotAllowedError: ['Allow the microphone, then tap Start', 'Inside another app? Open this page in Chrome or Safari.'],
@@ -301,7 +304,7 @@ function stop(why) {
   keep();
   paint();
 }
-/** The screen stays on while the app listens, or plays a song. Asked for at every frame, so nothing is ever left on. */
+/** The screen stays on while the app listens, plays something, or has a song open. Asked for at every frame, so nothing is ever left on. */
 async function stayAwake(wanted, now) {
   if (!wanted) {
     if (lock) lock.release().catch(() => {});
@@ -340,7 +343,8 @@ function look(now) {
   paint();
 }
 function frame(now) {
-  stayAwake(running || songs.playing, now);
+  if (running) touchedAt = now;
+  stayAwake(running || songs.playing || now < deafTo || (tab === 'songs' && songs.open && now - touchedAt < FORGOTTEN), now);
   look(now);
   move(now);
   if (tab === 'songs' && (songs.playing || running)) songs.paint();

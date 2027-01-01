@@ -221,6 +221,7 @@ export function songsPage(app) {
     paint,
     quiet,
     renew,
+    get open() { return !!song; },
     get listening() { return !!song && !player; },
     get playing() { return !!player; },
     get at() { return follow && { step: follow.step, finished: follow.finished, hint: follow.hint }; },

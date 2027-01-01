@@ -22,6 +22,7 @@ Fourteen tunes for the right hand, the easiest first. Six of them need only the 
 - **It waits for you.** It goes on when it hears the right key, however long that takes, also when earlier notes still ring. It does not judge the rhythm.
 - **A wrong key is named,** with the way to go: "That was F. E is just to the left."
 - **No piano at hand?** The keys on the screen sound, and count.
+- The screen stays on while a song is open, and while the app listens. After 20 minutes without a touch or listening it may go off again.
 - Playing an octave higher or lower is fine, and so is a piano that is low as a whole.
 
 | Song | Notes from | Fingers from |
