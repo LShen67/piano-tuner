@@ -1,6 +1,6 @@
 // Piano tuner: works without the internet. The list below is written by tools/stamp.mjs whenever a file changes.
 // ---- written ----
-const VERSION = '86cecb0a7d7b';
+const VERSION = '0aeea00f634e';
 const FILES = [
   'app.js',
   'ear.js',

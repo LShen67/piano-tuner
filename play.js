@@ -155,6 +155,13 @@ export function songsPage(app) {
     return 'Listening. Take your time.';
   }
 
+  let row = null;                      // the line of notes being played
+  /** Brings that line to the middle of the notes. */
+  function reveal() {
+    if (row) $('score').scrollTop = row.offsetTop - ($('score').clientHeight - row.offsetHeight) / 2;
+  }
+  new ResizeObserver(reveal).observe($('score'));          // the tablet was turned, or its window made smaller
+
   function paint() {
     if (!song) return;
     const state = app.state();
@@ -195,8 +202,8 @@ export function songsPage(app) {
         const words = goal ? String(note.finger) : '';
         if (mark.textContent !== words) mark.textContent = words;
       }
-      const row = tiles[at].parentNode;
-      $('score').scrollTop = row.offsetTop - $('score').offsetTop - ($('score').clientHeight - row.offsetHeight) / 2;
+      row = tiles[at].parentNode;
+      reveal();
     }
     $('p-back').disabled = !!player || (follow.step === 0 && !done);
     $('p-next').disabled = !!player || done || !follow.next;

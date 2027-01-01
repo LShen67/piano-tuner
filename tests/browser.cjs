@@ -220,6 +220,37 @@ function wav(file, x, rate) {
       const request = async () => { window.held += 1; const lock = new EventTarget(); lock.release = async () => { window.held -= 1; lock.dispatchEvent(new Event('release')); }; return lock; };
       Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true });
     }) }),
+    () => run('songs on a tablet', null, { viewport: { width: 1180, height: 820 }, hasTouch: true }, async (page) => {
+      await page.click('#tab-songs');
+      for (const [w, h] of [[1180, 820], [1180, 740], [1133, 744], [1024, 768], [1024, 690], [1366, 1024], [820, 1180]]) {
+        await page.setViewportSize({ width: w, height: h });
+        const bad = new Set();
+        for (const { id } of SONGS) {
+          await page.click(`#song-${id}`);
+          for (const x of await page.evaluate(() => {
+            const out = new Set(); const $ = (i) => document.getElementById(i); const at = (i) => $(i).getBoundingClientRect(); let top = null;
+            for (let k = 0; k < 99; k += 1) {
+              const parts = ['song-bar', 'p-now', 'p-say', 'score', 'p-piano', 'p-keys'];
+              parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => { const p = at(a), q = at(b); if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) out.add(`${a} is over ${b}`); }));
+              const all = at('score'), now = document.querySelector('.note.now').getBoundingClientRect();
+              if (now.top < all.top - 1 || now.bottom > all.bottom + 1) out.add('the note to play is out of view');
+              if (all.height < now.height * 2.5) out.add(`only ${(all.height / now.height).toFixed(1)} lines of notes`);
+              if (top !== null && Math.abs(top - all.top) > 1) out.add('the notes jump'); top = all.top;
+              const mark = document.querySelector('#p-piano .goal .mark').getBoundingClientRect(), key = document.querySelector('#p-piano .goal').getBoundingClientRect(), letter = document.querySelector('#p-piano .goal .letter');
+              if (mark.top < key.top || mark.left < key.left - 3 || mark.right > key.right + 3) out.add('the finger number leaves its key');
+              if (letter && letter.getBoundingClientRect().height && mark.bottom > letter.getBoundingClientRect().top + 6) out.add('the finger number is over the letter');
+              if (at('p-keys').bottom > innerHeight || document.documentElement.scrollWidth > innerWidth) out.add('too big');
+              if ($('p-next').disabled) break; $('p-next').click();
+            }
+            return [...out];
+          })) bad.add(`${id}: ${x}`);
+          await page.click('#song-close');
+        }
+        check(`${w} x ${h}: notes and keyboard both have room`, !bad.size, [...bad].slice(0, 5).join('; '));
+      }
+      await page.click('#song-elise'); for (let i = 0; i < 24; i += 1) await page.click('#p-next');
+      for (const [w, h] of [[1024, 690], [690, 1024], [1180, 740]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(150); check(`turned to ${w} x ${h}, the note to play is in view`, await page.evaluate(() => { const a = document.getElementById('score').getBoundingClientRect(), n = document.querySelector('.note.now').getBoundingClientRect(); return n.top >= a.top - 1 && n.bottom <= a.bottom + 1; })); }
+    }),
     () => run('no permission', 'silent', PHONE, async (page) => {
       await page.click('#start'); await page.waitForFunction(() => window.tuner.problem);
       check('it says what to do', /Allow the microphone/.test(await words(page, 'todo-what')) && await page.isVisible('#start'));

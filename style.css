@@ -267,4 +267,20 @@ input[type="radio"] { flex: none; width: 22px; height: 22px; margin: 2px 0 0; ac
   h3 { font-size: 21px; }
   .small { font-size: 16px; }
 }
+/* A tablet lying on its side: a lower keyboard, and the message beside the key to play, so that more lines of notes show. */
+@media (orientation: landscape) and (min-width: 700px) and (min-height: 600px) {
+  #songs-one { grid-template: auto auto minmax(64px, 1fr) clamp(144px, 22vh, 230px) auto / minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px 0; padding-top: 6px; }
+  #song-bar { grid-area: 1 / 1; }
+  #p-now { grid-area: 2 / 1; margin-right: 0; min-height: 90px; }        /* two lines or three: the notes stay where they are */
+  #p-say { grid-area: 1 / 2 / 3 / 3; align-self: center; min-height: 84px; }
+  #score { grid-area: 3 / 1 / 4 / 3; }
+  #songs-one > #p-piano { grid-area: 4 / 1 / 5 / 3; }
+  #p-keys { grid-area: 5 / 1 / 6 / 3; }
+  #p-what { font-size: 60px; }
+  #p-how { font-size: 24px; }
+  #p-then { font-size: 20px; }
+  #p-piano .letter { font-size: 22px; bottom: 5px; }
+  #p-piano .mark { bottom: 35px; width: min(36px, 90%); font-size: 23px; }
+  #p-piano .black .mark { bottom: 8px; width: min(36px, 100%); font-size: 23px; }
+}
 @media (prefers-reduced-motion: reduce) { header, #say, #guide, nav { transition: none; } }
