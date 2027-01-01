@@ -6,8 +6,6 @@ import { Strikes, samplesIn } from './reader.js';
 const LOOK = 0.186;                      // seconds after the strike
 const NEW = 1.5;                         // an overtone must have grown this many times over, or it belongs to a note still ringing
 const JUMP = 0.4;                        // so much must the overtones change at a strike, as a part of what rang before
-const LOW = 47;                          // the songs, and an octave either side
-const HIGH = 85;
 
 export class Follower {
   constructor(song, rate, a) {
@@ -15,6 +13,9 @@ export class Follower {
     this.ear = new PianoEar(rate);
     this.rate = rate;
     this.look = samplesIn(rate, LOOK);
+    const keys = song.notes.map((n) => n.key);           // the octave from middle C, and the song, with an octave either side
+    this.low = Math.min(60, ...keys) - 13;
+    this.high = Math.max(72, ...keys) + 13;
     this.a = a;                          // follows the piano: an old one may be a quarter of a step low as a whole
     this.apart = 0;                      // octaves away from the written place
     this.strikes = new Strikes(rate);
@@ -54,11 +55,17 @@ export class Follower {
   feed(samples, now) {
     if (this.finished) return null;
     const struck = this.strikes.feed(samples, now);
-    if (struck !== null) this.struck = struck;
-    if (this.struck === null) return null;
-    const age = (now - this.struck) / 1000;
-    if (age * this.rate < this.look) return null;
-    const key = this.heard(samples, age);
+    let key = null;
+    if (struck !== null) {
+      if (this.struck !== null) key = this.judge(samples, now);          // a quick note: the next one is here already
+      this.struck = this.finished ? null : struck;
+    }
+    if (this.struck === null || ((now - this.struck) / 1000) * this.rate < this.look) return key;
+    const last = this.judge(samples, now);
+    return last === null ? key : last;
+  }
+  judge(samples, now) {
+    const key = this.heard(samples, (now - this.struck) / 1000);
     this.struck = null;
     if (key !== null) this.played(key);
     return key;
@@ -86,7 +93,7 @@ export class Follower {
     const struck = (fit) => !before || jumps(fit.partials, samples, at, this.rate);
     const goal = this.now.key + 12 * this.apart;
     let best = this.ear.find({ peaks, step: after.step }, this.a);
-    if (best && (best.key < LOW || best.key > HIGH)) best = null;
+    if (best && (best.key < this.low || best.key > this.high)) best = null;
     const wanted = this.ear.find({ peaks, step: after.step }, this.a, goal);
     if (wanted && wanted.score > 0.08 && (!best || wanted.score > best.score * 0.6)) return struck(wanted) ? this.learn(goal, wanted.first) : null;
     // The right key once more, while it still rings: perhaps only one of its overtones has grown, which alone looks like a

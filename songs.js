@@ -1,4 +1,4 @@
-// Piano tuner: eight easy songs for the right hand. Where every note and finger comes from is in the README.
+// Piano tuner: fourteen easy songs for the right hand. Where every note and finger comes from is in the README.
 
 const LETTERS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 export const FINGERS = ['', 'your thumb', 'your pointing finger', 'your middle finger', 'your ring finger', 'your little finger'];
@@ -13,6 +13,11 @@ const twinkle = [
   'F4 4 1 How | F4 4 1 I | E4 3 1 won | E4 3 1 der | D4 2 1 what | D4 2 1 you | C4 1 2 are'];
 const ode = 'E4 3 1 | E4 3 1 | F4 4 1 | G4 5 1 | G4 5 1 | F4 4 1 | E4 3 1 | D4 2 1';
 const buns = 'E4 3 1 Hot | D4 2 1 cross | C4 1 2 buns';
+const farm = ['F4 3 1 Old | F4 3 1 Mac | F4 3 1 Don | C4 1 1 ald | D4 2 1 had | D4 2 1 a | C4 1 2 farm', 'A4 5 1 E | A4 5 1 I | G4 4 1 E | G4 4 1 I | F4 3 3 O'];
+const bridge = 'G4 4 1.5 Lon | A4 5 .5 don | G4 4 1 Bridge | F4 3 1 is | E4 2 1 fall | F4 3 1 ing | G4 4 2 down';
+const bells = 'G4 4 .5 Son | A4 5 .5 nez | G4 4 .5 les | F4 3 .5 ma | E4 2 1 ti | C4 1 1 nes';
+const elise = 'E5 5 .5 | D♯5 4 .5 | E5 5 .5 | D♯5 4 .5 | E5 5 .5 | B4 2 .5 | D5 4 .5 | C5 3 .5 | A4 1 1.5';
+const climb = 'C4 1 .5 | E4 2 .5 | A4 4 .5 | B4 5 1.5';
 const five = 'Five keys, and the hand stays still';
 
 const LIST = [
@@ -33,11 +38,31 @@ const LIST = [
     '- 0 1 | C4 1 1 Oh | E4 3 1 when | F4 4 1 the | G4 5 2 saints | E4 3 2 go | C4 1 2 march | E4 3 2 ing | D4 2 4 in',
     '- 0 2 | E4 3 1 Lord | D4 2 1 I | C4 1 3 want | C4 1 1 to | E4 3 2 be | G4 5 1 in | G4 5 1 that | G4 5 1 num | F4 4 5 ber',
     'E4 3 1 when | F4 4 1 the | G4 5 2 saints | E4 3 2 go | C4 1 2 march | D4 2 2 ing | C4 1 4 in'] },
+  { id: 'macdonald', name: 'Old MacDonald Had a Farm', about: 'Five keys with a gap, and the hand stays still', move: { 0: 'Thumb on C, finger 3 on F: nothing plays E.' }, lines: [...farm,
+    'C4 1 1 And | F4 3 1 on | F4 3 1 his | F4 3 1 farm | C4 1 1 he | D4 2 1 had | D4 2 1 a | C4 1 2 cow', 'A4 5 1 E | A4 5 1 I | G4 4 1 E | G4 4 1 I | F4 3 3 O',
+    'C4 1 .5 With | C4 1 .5 a | F4 3 1 moo | F4 3 1 moo | F4 3 1 here', 'C4 1 .5 and | C4 1 .5 a | F4 3 1 moo | F4 3 1 moo | F4 3 2 there',
+    'F4 3 .5 Here | F4 3 .5 a | F4 3 1 moo | F4 3 .5 there | F4 3 .5 a | F4 3 1 moo', 'F4 3 .5 Ev | F4 3 .5 ery | F4 3 .5 where | F4 3 .5 a | F4 3 1 moo | F4 3 1 moo',
+    farm[0], 'A4 5 1 E | A4 5 1 I | G4 4 1 E | G4 4 1 I | F4 3 4 O'] },
+  { id: 'london', name: 'London Bridge Is Falling Down', about: 'Six keys. The thumb starts on D', move: { 0: 'Your thumb starts on D, so finger 4 is on G.', 3: 'Open your hand: finger 5 on G, and at the end thumb on C.' }, lines: [bridge,
+    'D4 1 1 fall | E4 2 1 ing | F4 3 2 down | E4 2 1 fall | F4 3 1 ing | G4 4 2 down', bridge, 'D4 1 2 My | G4 5 2 fair | E4 3 1 la | C4 1 3 dy'] },
   { id: 'twinkle', name: 'Twinkle, Twinkle, Little Star', about: 'Six keys. The hand opens for the first line', move: { 2: 'Now close your hand: finger 5 on G.', 4: 'Open your hand again: finger 4 on G, finger 5 on A.' }, lines: [...twinkle,
     'G4 5 1 Up | G4 5 1 a | F4 4 1 bove | F4 4 1 the | E4 3 1 world | E4 3 1 so | D4 2 2 high', 'G4 5 1 Like | G4 5 1 a | F4 4 1 dia | F4 4 1 mond | E4 3 1 in | E4 3 1 the | D4 2 2 sky', ...twinkle] },
+  { id: 'row', name: 'Row, Row, Row Your Boat', about: 'The hand opens wide for the high C', move: { 1: 'Finger 2 takes over on E: your hand moves up a little.', 2: 'Open your hand wide: finger 5 on the high C.', 4: 'Close your hand again: finger 5 on G.' }, lines: [
+    'C4 1 1.5 Row | C4 1 1.5 row | C4 1 1 row | D4 2 .5 your | E4 3 1.5 boat', 'E4 2 1 Gent | D4 1 .5 ly | E4 2 1 down | F4 3 .5 the | G4 4 3 stream',
+    'C5 5 .5 Mer | C5 5 .5 ri | C5 5 .5 ly | G4 3 .5 mer | G4 3 .5 ri | G4 3 .5 ly', 'E4 2 .5 mer | E4 2 .5 ri | E4 2 .5 ly | C4 1 .5 mer | C4 1 .5 ri | C4 1 .5 ly',
+    'G4 5 1 Life | F4 4 .5 is | E4 3 1 but | D4 2 .5 a | C4 1 3 dream'] },
+  { id: 'frere', name: 'Frère Jacques', about: 'French. At the end the thumb plays a low G', move: { 2: 'Your hand moves up one key: finger 4 on G, finger 5 on A.', 4: 'Now finger 3 on C, and the thumb on the low G.' }, lines: [
+    'C4 1 1 Frè | D4 2 1 re | E4 3 1 Jac | C4 1 1 ques | C4 1 1 Frè | D4 2 1 re | E4 3 1 Jac | C4 1 1 ques', 'E4 3 1 Dor | F4 4 1 mez | G4 5 2 vous | E4 3 1 Dor | F4 4 1 mez | G4 5 2 vous',
+    bells, bells, 'C4 3 1 Din | G3 1 1 din | C4 3 2 don | C4 3 1 Din | G3 1 1 din | C4 3 2 don'] },
   { id: 'birthday', name: 'Happy Birthday', about: 'The hand moves, and there is one black key', move: { 2: 'Your hand jumps up in this line: finger 5 on the high C.', 3: 'Now finger 4 on the black key, B flat.' }, lines: [
     'C4 1 .75 Hap | C4 1 .25 py | D4 2 1 birth | C4 1 1 day | F4 4 1 to | E4 3 2 you', 'C4 1 .75 Hap | C4 1 .25 py | D4 2 1 birth | C4 1 1 day | G4 5 1 to | F4 4 2 you',
     'C4 1 .75 Hap | C4 1 .25 py | C5 5 1 birth | A4 3 1 day | F4 1 1 dear | E4 2 1 some | D4 1 1 one', 'B♭4 4 .75 Hap | B♭4 4 .25 py | A4 3 1 birth | F4 1 1 day | G4 2 1 to | F4 1 2 you'] },
+  { id: 'grace', name: 'Amazing Grace', about: 'White keys only. The hand moves a lot', move: { 0: 'Thumb on C, finger 3 on F.', 2: 'At the second F the thumb goes under: the hand moves up.', 3: 'Stay up here: finger 3 on A, finger 5 on the high C.', 4: 'Finger 2 steps over your thumb, down to C.', 5: 'Thumb on C again, finger 3 on F.' }, lines: [
+    'C4 1 1 A | F4 3 2 ma | A4 5 .5 zing | F4 3 .5 | A4 5 2 grace', 'G4 4 1 how | F4 3 2 sweet | D4 2 1 the | C4 1 2 sound',
+    'C4 1 1 that | F4 3 2 saved | A4 5 .5 a | F4 1 .5 | A4 3 2 wretch | G4 2 1 like | C5 5 2 me', 'A4 3 1 I | C5 5 1.5 once | A4 3 .5 | C5 5 .5 was | A4 3 .5 | F4 1 2 lost',
+    'C4 2 1 but | D4 3 1.5 now | F4 5 .5 | F4 5 .5 am | D4 3 .5 | C4 2 2 found', 'C4 1 1 was | F4 3 2 blind | A4 5 .5 but | F4 3 .5 | A4 5 2 now | G4 4 1 I | F4 3 2 see'] },
+  { id: 'elise', name: 'Für Elise', about: 'Beethoven. The famous beginning, with two black keys', move: { 0: 'Finger 5 on the high E, 4 on the black key left of it.', 1: 'Your hand jumps down: thumb on middle C.', 2: 'Thumb on E, finger 2 on the black key, G sharp.', 3: 'Back up again: finger 5 on the high E.', 4: 'Your hand jumps down: thumb on middle C.', 5: 'Thumb on E, finger 5 on C.' }, lines: [
+    elise, climb, 'E4 1 .5 | G♯4 2 .5 | B4 4 .5 | C5 5 1.5 | E4 1 .5', elise, climb, 'E4 1 .5 | C5 5 .5 | B4 4 .5 | A4 3 2'] },
 ];
 
 function read(song) {
@@ -45,12 +70,15 @@ function read(song) {
   let rest = 0;
   song.lines.forEach((line, row) => {
     for (const part of line.split(' | ')) {
-      const [, letter, flat, oct, finger, beats, word] = /^(?:([A-G])(♭)?(\d)|-) (\d) ([\d.]+)(?: (.+))?$/.exec(part);
+      const [, letter, sign, oct, finger, beats, word] = /^(?:([A-G])([♭♯])?(\d)|-) (\d) ([\d.]+)(?: (.+))?$/.exec(part);
       if (!letter) { rest += Number(beats); continue; }
-      notes.push({ key: 12 * (Number(oct) + 1) + LETTERS[letter] - (flat ? 1 : 0), name: letter + (flat || ''), finger: Number(finger), beats: Number(beats), rest, word: word || '', row });
+      notes.push({ key: 12 * (Number(oct) + 1) + LETTERS[letter] + (sign ? (sign === '♯' ? 1 : -1) : 0), name: letter + (sign || ''), finger: Number(finger), beats: Number(beats), rest, word: word || '', row });
       rest = 0;
     }
   });
-  return { ...song, notes };
+  // The keys on the screen: the octave from middle C, and more where the song needs it.
+  const low = Math.min(...notes.map((n) => n.key));
+  const high = Math.max(...notes.map((n) => n.key));
+  return { ...song, notes, from: Math.min(60, low), to: Math.max(low < 60 ? 0 : 72, high) };
 }
 export const SONGS = LIST.map(read);

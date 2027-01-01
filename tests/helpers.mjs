@@ -77,3 +77,10 @@ export function play(sound, each, ms = 60, rate = RATE) {
   const hop = Math.round((ms / 1000) * rate);
   for (let end = 32768 + hop; end <= all.length; end += hop) each(all.subarray(end - 32768, end), ((end - 32768) / rate) * 1000);
 }
+
+/** A whole song as someone plays it: at `pace` seconds a beat, each note ringing on for `rings` seconds. */
+export const perform = (song, { pace, rings, loud = 0.2, a = 440, up = 0, rate = RATE }) => {
+  let at = 0.4;
+  const parts = song.notes.map((n) => { const p = [at, note(n.key + up, Math.min(3, pace * n.beats * 0.95 + rings), { loud: loud * (0.7 + chance() * 0.6), off: (chance() - 0.5) * 20, a, rate })]; at += Math.max(0.3, pace * n.beats) + n.rest * pace; return p; });
+  return mix(at + 0.8, parts, 0.001, rate);
+};

@@ -1,7 +1,7 @@
 {
   "name": "Piano tuner",
   "short_name": "Piano tuner",
-  "description": "Play a key and see if it is in tune. With eight easy songs for beginners.",
+  "description": "Play a key and see if it is in tune. With fourteen easy songs for beginners.",
   "id": "piano-tuner",
   "start_url": "./",
   "scope": "./",

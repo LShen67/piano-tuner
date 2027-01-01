@@ -7,8 +7,8 @@ import { keyboard } from './keys.js';
 import { strike } from './sound.js';
 
 const BEAT = 0.62;                       // seconds: an easy pace
-const FROM = 60;
-const TO = 72;
+const FROM = Math.min(...SONGS.map((s) => s.from));
+const TO = Math.max(...SONGS.map((s) => s.to));
 const $ = (id) => document.getElementById(id);
 const text = (id, words) => { if ($(id).textContent !== words) $(id).textContent = words; };
 const spoken = (name) => name.replace('♭', ' flat').replace('♯', ' sharp');
@@ -80,6 +80,7 @@ export function songsPage(app) {
     $('songs-all').hidden = true;
     $('songs-one').hidden = false;
     shown = '';
+    keys.range(s.from, s.to);
     $('score').scrollTop = 0;
     unlock();
     paint();
@@ -182,11 +183,14 @@ export function songsPage(app) {
         t.classList.toggle('now', !done && i === at);
         t.classList.toggle('done', !player && (done || i < follow.step));
       });
+      // The wrong key, where they played it: with the same name there may be two on the screen.
+      const played = !player && !done && follow.hint ? follow.hint.key - 12 * follow.apart : null;
+      const same = played === null ? [] : [...keys.all.keys()].filter((key) => key >= song.from && key <= song.to && (key - played) % 12 === 0);
+      const slip = same.sort((x, y) => Math.abs(x - played) - Math.abs(y - played))[0];
       for (const [key, b] of keys.all) {
         const goal = !done && key === note.key;
-        const wrong = !player && !done && follow.hint && follow.hint.key % 12 === key % 12 && key < TO;
         b.classList.toggle('goal', goal);
-        b.classList.toggle('wrong', !!wrong);
+        b.classList.toggle('wrong', key === slip);
         const mark = b.querySelector('.mark');
         const words = goal ? String(note.finger) : '';
         if (mark.textContent !== words) mark.textContent = words;

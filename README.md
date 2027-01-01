@@ -1,6 +1,6 @@
 # Piano tuner
 
-Play a key and see whether it is in tune, and by how much. Then learn eight easy songs, with the app listening along.
+Play a key and see whether it is in tune, and by how much. Then learn fourteen easy songs, with the app listening along.
 
 It is a web page. It works in Chrome and Safari, can be added to the Home Screen, and then works without the internet. The sound never leaves the device.
 
@@ -17,7 +17,7 @@ There seems to be no official limit in cents for when a piano needs more than an
 
 ## The songs
 
-Eight tunes for the right hand, the easiest first. Six of them need only the five white keys from middle C, with one finger for each.
+Fourteen tunes for the right hand, the easiest first. Six of them need only the five white keys from middle C, with one finger for each.
 
 - **It waits for you.** It goes on when it hears the right key, however long that takes, also when earlier notes still ring. It does not judge the rhythm.
 - **A wrong key is named,** with the way to go: "That was F. E is just to the left."
@@ -32,8 +32,16 @@ Eight tunes for the right hand, the easiest first. Six of them need only the fiv
 | Ode to Joy, eight bars | [Wikipedia](https://en.wikipedia.org/wiki/Ode_to_Joy), Music2Me | Music2Me |
 | Jingle Bells, chorus | Music2Me, [Music for Music Teachers](https://www.music-for-music-teachers.com/jingle-bells.html) | Music2Me, [Skoove](https://www.skoove.com/blog/jingle-bells-piano-song) |
 | When the Saints Go Marching In | [Music for Music Teachers](https://music-for-music-teachers.com/when-the-saints.html), [Hoffman Academy](https://app.hoffmanacademy.com/lessons/piano/when-the-saints-go-marching-in-right-hand/video/) | Hoffman Academy |
+| Old MacDonald Had a Farm | [Piano Keyboard Guide](https://www.piano-keyboard-guide.com/how-to-play-old-macdonald-had-a-farm-easy-piano-tutorial-for-beginners-notes/amp/), [Yamaha PSR-E283 Song Book](https://ca.yamaha.com/files/download/other_assets/3/2232933/psr_e283_en_songbook_a0.pdf) p. 8; words [Wikipedia](https://en.wikipedia.org/wiki/Old_MacDonald_Had_a_Farm) | Yamaha |
+| London Bridge Is Falling Down | [Wikipedia](https://en.wikipedia.org/wiki/London_Bridge_Is_Falling_Down), Yamaha p. 7 | Yamaha |
 | Twinkle, Twinkle, Little Star | [Wikipedia](https://en.wikipedia.org/wiki/Twinkle,_Twinkle,_Little_Star) | [Roli](https://roli.com/blog/how-to-play-twinkle-twinkle-little-star-) |
+| Row, Row, Row Your Boat | [Wikipedia](https://en.wikipedia.org/wiki/Row,_Row,_Row_Your_Boat) | [Benchoom](https://benchoom.com/free-piano-sheets/row-row-row-your-boat/) |
+| Frère Jacques | Yamaha p. 6; words [Wikipedia](https://en.wikipedia.org/wiki/Fr%C3%A8re_Jacques) | Yamaha |
 | Happy Birthday, in F | [Wikipedia](https://en.wikipedia.org/wiki/Happy_Birthday_to_You) | [Hoffman Academy](https://app.hoffmanacademy.com/lessons/piano/happy-birthday-to-you/video/); in the third line partly worked out from its hand positions |
+| Amazing Grace, in F | [Wikipedia](https://en.wikipedia.org/wiki/Amazing_Grace) | Yamaha p. 60, and worked out from it where it prints none |
+| Für Elise, the first eight bars | [Wikipedia](https://en.wikipedia.org/wiki/F%C3%BCr_Elise), Yamaha p. 103 | Yamaha; fingers 5 and 4 at the start as at [Hoffman Academy](https://app.hoffmanacademy.com/lessons/piano/fur-elise-beethoven/video/); the rest worked out |
+
+Some songs are moved to another key, so that they lie near middle C. Für Elise is only the right hand here, and slower than Beethoven meant it.
 
 The endings of the phrases in Ode to Joy are written evenly, as beginners' books do. All the tunes and words are in the public domain; Happy Birthday in the United States [since a judgment of 2015](https://www.wipo.int/web/wipo-magazine/articles/in-the-courts-court-confirms-legal-status-of-happy-birthday-to-you-55581) and in the European Union since 2017.
 
@@ -47,6 +55,7 @@ Tried with 73 recordings of single keys of a Steinway B from the [University of 
 - The same key played at two loudnesses: typically a third of a cent apart in the middle of the piano (2.6 at most), and up to 5 cents near the ends.
 - With the sound below 180 Hz taken away, as a phone does: 72 of 73, and the same number of cents.
 - Four songs put together from the soft and the medium notes of that piano (852 notes; short, ringing on, and with the pedal down): 98% heard. Most of what was missed was very soft, very quick and with the pedal down. A wrong key was taken for the right one 0 times in 264.
+- The six songs added later, in their own rhythm, with the same soft and medium notes: 2508 of 2544 heard (98.6%). In Für Elise the very soft high D is the one most often missed.
 
 A real room is less kind than a recording. Put the phone on the piano.
 

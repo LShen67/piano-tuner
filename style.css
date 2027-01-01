@@ -138,8 +138,8 @@ nav { transition: background-color .25s; background: var(--black); padding: 0 0 
 .note.now small, .note.now i { color: inherit; }
 #songs-one > #p-piano { position: relative; display: flex; margin-inline: 0; padding: 0; border-top: 6px solid var(--felt); touch-action: none; user-select: none; -webkit-user-select: none; }
 #p-piano .letter { font-size: 20px; bottom: 8px; }
-#p-piano .mark { bottom: 42px; width: 38px; height: 38px; margin-left: -19px; line-height: 38px; font-size: 22px; }
-#p-piano .black .mark { bottom: 10px; width: 30px; height: 30px; margin-left: -15px; line-height: 30px; font-size: 18px; }
+#p-piano .mark { bottom: 42px; width: min(38px, 96%); height: auto; aspect-ratio: 1; margin: 0; transform: translateX(-50%); display: grid; place-items: center; line-height: 1; font-size: 22px; }
+#p-piano .black .mark { bottom: 10px; width: min(30px, 104%); font-size: 18px; }
 #p-piano .goal { background: var(--brass); color: var(--black); }
 #p-piano .goal .mark { background: var(--felt); }
 #p-piano .wrong { box-shadow: inset 0 0 0 5px #d2384b; }
@@ -156,17 +156,21 @@ nav { transition: background-color .25s; background: var(--black); padding: 0 0 
   #p-how { font-size: 16px; }
   #p-say { grid-area: 1 / 2; margin-left: 0; min-height: 44px; font-size: 15px; }
   #score { grid-area: 2 / 2 / 4 / 3; margin-left: 0; }
+  .note { min-width: 25px; }
+  .note b { font-size: 15px; }
+  .note i { font-size: 10px; }
   #songs-one > #p-piano { grid-area: 4 / 1 / 5 / 3; height: clamp(88px, 32vh, 150px); }
   #p-keys { grid-area: 5 / 1 / 6 / 3; grid-template-columns: 1fr 1fr 2fr 2fr; }
   #p-keys #p-listen, #p-keys #p-song { grid-column: auto; }
   #p-keys #p-listen { order: 1; }
   #p-keys #p-song { order: 2; }
-  #p-piano .mark { bottom: 32px; width: 30px; height: 30px; margin-left: -15px; line-height: 30px; font-size: 18px; }
+  #p-piano .mark { bottom: 32px; width: min(30px, 96%); font-size: 18px; }
   #p-piano .letter { font-size: 17px; bottom: 5px; }
 }
 
 @media (orientation: landscape) and (max-height: 350px) {
   #songs-one { gap: 4px 12px; padding-bottom: 4px; }
+  #song-bar h2 { font-size: 15px; line-height: 1.15; }
   #p-now { min-height: 0; }
   #p-what { font-size: 25px; }
   #p-how, #p-then { font-size: 14px; }
@@ -251,8 +255,8 @@ input[type="radio"] { flex: none; width: 22px; height: 22px; margin: 2px 0 0; ac
   .note i { font-size: 16px; }
   .note small { font-size: 18px; }
   #p-piano .letter { font-size: 28px; bottom: 12px; }
-  #p-piano .mark { bottom: 62px; width: 56px; height: 56px; margin-left: -28px; line-height: 56px; font-size: 32px; }
-  #p-piano .black .mark { bottom: 14px; width: 44px; height: 44px; margin-left: -22px; line-height: 44px; font-size: 26px; }
+  #p-piano .mark { bottom: 62px; width: min(56px, 90%); font-size: 32px; }
+  #p-piano .black .mark { bottom: 14px; width: min(44px, 100%); font-size: 26px; }
   #p-keys { gap: 12px; grid-template-columns: 1fr 1fr 2fr 2fr; }
   #p-keys button { min-height: 58px; font-size: 20px; }
   #p-keys #p-listen, #p-keys #p-song { grid-column: auto; }

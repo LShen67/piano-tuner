@@ -109,7 +109,7 @@ function wav(file, x, rate) {
       check('the A is on the button', /438/.test(await words(page, 'open-settings')));
     }),
     () => run('a song by ear', 'song', PHONE, async (page) => {
-      await page.click('#tab-songs'); check('eight songs', (await page.locator('#song-list button').count()) === 8); await page.click('#song-buns'); await page.click('#p-listen');
+      await page.click('#tab-songs'); check('fourteen songs', (await page.locator('#song-list button').count()) === 14); await page.click('#song-buns'); await page.click('#p-listen');
       await page.waitForFunction(() => window.tuner.song.finished, null, { timeout: 25000 }).catch(() => {});
       check('Hot Cross Buns is followed to the end', await page.evaluate(() => window.tuner.song.finished), JSON.stringify(await page.evaluate(() => window.tuner.song)));
       check('and it says so', /Well done/.test(await words(page, 'p-what')) && (await words(page, 'p-listen')) === 'Again');
@@ -134,6 +134,22 @@ function wav(file, x, rate) {
       check('Hear the song plays along the notes', /Listen/.test(await words(page, 'p-say')) && (await words(page, 'p-song')) === 'Stop' && await page.isDisabled('#p-next'));
       await page.click('#p-song'); check('and Stop stops it', (await words(page, 'p-song')) === 'Hear the song');
       await page.click('#p-next'); await page.click('#p-next'); await page.click('#p-back'); check('Next and Back', await page.evaluate(() => window.tuner.song.step) === 1);
+    }),
+    () => run('a song with more keys', 'silent', PHONE, async (page) => {
+      const press = async (k) => { const b = await page.locator(`#p-piano [data-key="${k}"]`).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height * 0.8); };
+      const shown = () => page.evaluate(() => [...document.querySelectorAll('#p-piano .white')].filter((b) => b.offsetParent).map((b) => b.textContent.replace(/[^A-G]/g, '')).join(''));
+      await page.click('#tab-songs'); await page.click('#song-elise');
+      check('Für Elise reaches up to the next E', (await shown()) === 'CDEFGABCDE', await shown());
+      check('the black keys sit between their white ones', await page.evaluate(() => { const at = (k) => document.querySelector(`#p-piano [data-key="${k}"]`).getBoundingClientRect(); return [[62, 63, 64], [74, 75, 76], [67, 68, 69]].every(([a, b, c]) => { const m = at(b).left + at(b).width / 2; return Math.abs(m - at(a).right) < 3 && Math.abs(m - at(c).left) < 3; }); }));
+      await press(64); await page.waitForTimeout(50);
+      check('the lower E is fine as well', await page.evaluate(() => window.tuner.song.step) === 1);
+      await press(76); await page.waitForTimeout(50);
+      check('a wrong tap is marked where it was', await page.evaluate(() => [...document.querySelectorAll('#p-piano .wrong')].map((b) => b.dataset.key).join()) === '76', await words(page, 'p-say'));
+      await page.click('#p-back');
+      for (const n of SONGS.find((s) => s.id === 'elise').notes) await press(n.key);
+      check('all of it can be tapped', await page.evaluate(() => window.tuner.song.finished), JSON.stringify(await page.evaluate(() => window.tuner.song)));
+      await page.click('#song-close'); await page.click('#song-frere'); check('Frère Jacques reaches down to G', (await shown()) === 'GABCDEFGA', await shown());
+      await page.click('#song-close'); await page.click('#song-buns'); check('the others have their octave', (await shown()) === 'CDEFGABC', await shown());
     }),
     () => run('sound on an iPad', 'silent', PHONE, async (page) => {
       await page.click('#tab-songs'); await page.click('#song-buns');
@@ -192,10 +208,20 @@ function wav(file, x, rate) {
       const inside = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.offsetParent).every((e) => { const b = e.getBoundingClientRect(); return b.left >= -1 && b.right <= innerWidth + 1 && b.bottom <= Math.max(innerHeight, document.body.scrollHeight) + 1; }), sel);
       const uncut = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.offsetParent && (e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 3)).map((e) => e.id || e.textContent.slice(0, 20)).join(), sel);
       const a = await wide(page) && await inside('#below button, #start, #word, #todo-how') && !(await uncut('#guide, #below button, #say'));
-      await page.click('#tab-songs'); const b = await wide(page); await page.click('#song-jingle'); await page.waitForTimeout(100);
-      const c = await wide(page) && await inside('#p-keys button, #p-piano, #p-what, #song-close') && !(await uncut('#p-keys button, #p-now, #p-say'));
-      const score = await page.evaluate(() => document.getElementById('score').clientHeight);
-      check(`${width}x${height}: everything fits`, a && b && c && score >= 60, `${a} ${b} ${c} ${score} ${await uncut('#p-keys button, #p-now, #p-say')}`);
+      await page.click('#tab-songs'); const b = await wide(page); 
+      let c = true;
+      let score = 999;
+      let cut = '';
+      for (const id of ['saints', 'jingle', 'macdonald', 'grace', 'frere', 'elise']) {
+        await page.click(`#song-${id}`); await page.waitForTimeout(100);
+        const notes = await page.evaluate(() => { const edge = document.getElementById('score').getBoundingClientRect().right; return [...document.querySelectorAll('.note')].every((n) => n.getBoundingClientRect().right <= edge + 1 && n.querySelector('b').getBoundingClientRect().width + n.querySelector('i').getBoundingClientRect().width <= n.clientWidth + 1); });
+        const ok = notes && await wide(page) && await inside('#p-keys button, #p-piano, #p-what, #song-close') && !(await uncut('#p-keys button, #p-now, #p-say'));
+        if (!ok) cut += ` ${id}: ${notes ? '' : 'notes '}${await uncut('#p-keys button, #p-now, #p-say')}`;
+        c = c && ok;
+        score = Math.min(score, await page.evaluate(() => document.getElementById('score').clientHeight));
+        await page.click('#song-close');
+      }
+      check(`${width}x${height}: everything fits`, a && b && c && score >= 60, `${a} ${b} ${c} ${score}${cut}`);
     })),
   ];
   const next = async () => { for (let job; (job = all.shift());) await job(); };
