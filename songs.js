@@ -1,4 +1,4 @@
-// Piano tuner: fourteen easy songs for the right hand. Where every note and finger comes from is in the README.
+// Piano tuner: eighteen easy songs for the right hand. Where every note and finger comes from is in the README.
 
 const LETTERS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 export const FINGERS = ['', 'your thumb', 'your pointing finger', 'your middle finger', 'your ring finger', 'your little finger'];
@@ -18,6 +18,11 @@ const bridge = 'G4 4 1.5 Lon | A4 5 .5 don | G4 4 1 Bridge | F4 3 1 is | E4 2 1 
 const bells = 'G4 4 .5 Son | A4 5 .5 nez | G4 4 .5 les | F4 3 .5 ma | E4 2 1 ti | C4 1 1 nes';
 const elise = 'E5 5 .5 | D♯5 4 .5 | E5 5 .5 | D♯5 4 .5 | E5 5 .5 | B4 2 .5 | D5 4 .5 | C5 3 .5 | A4 1 1.5';
 const climb = 'C4 1 .5 | E4 2 .5 | A4 4 .5 | B4 5 1.5';
+const morgen = ['C4 1 .5 | C4 1 .5 | C5 5 2 | A4 4 .5 | F4 2 .5 | G4 3 2 | E4 2 .5 | C4 1 .5'];
+const molihua = ['E4 1 1 好 | E4 1 .5 一 | G4 2 .5 朵 | A4 3 .5 美 | C5 5 .5 | C5 5 .5 丽 | A4 3 .5 的', 'G4 2 1 茉 | G4 2 .5 莉 | A4 3 .5 | G4 2 1 花'];
+const syne = ['D5 5 1 | C5 4 1.5 | A4 3 .5 | A4 3 1 | F4 1 1 | G4 2 1.5 | F4 1 .5 | G4 2 1', 'A4 5 1 | F4 4 1.5 | D4 2 .5 | D4 2 1 | C4 1 1 | F4 4 3'];
+const sing = (line, words) => line.split(' | ').map((n, i) => (words.split(' ')[i] === '-' ? n : `${n} ${words.split(' ')[i]}`)).join(' | ');
+const sleeves = ['A4 1 .5 | C5 2 1 | D5 3 .5 | E5 4 .75 | F5 5 .25 | E5 4 .5', 'D5 5 1 | B4 3 .5 | G4 1 .75 | A4 2 .25 | B4 3 .5'];
 const five = 'Five keys, and the hand stays still';
 
 const LIST = [
@@ -61,6 +66,21 @@ const LIST = [
     'C4 1 1 A | F4 3 2 ma | A4 5 .5 zing | F4 3 .5 | A4 5 2 grace', 'G4 4 1 how | F4 3 2 sweet | D4 2 1 the | C4 1 2 sound',
     'C4 1 1 that | F4 3 2 saved | A4 5 .5 a | F4 1 .5 | A4 3 2 wretch | G4 2 1 like | C5 5 2 me', 'A4 3 1 I | C5 5 1.5 once | A4 3 .5 | C5 5 .5 was | A4 3 .5 | F4 1 2 lost',
     'C4 2 1 but | D4 3 1.5 now | F4 5 .5 | F4 5 .5 am | D4 3 .5 | C4 2 2 found', 'C4 1 1 was | F4 3 2 blind | A4 5 .5 but | F4 3 .5 | A4 5 2 now | G4 4 1 I | F4 3 2 see'] },
+  { id: 'lullaby', name: 'Brahms’ Lullaby', about: 'White keys only. The hand opens wide for the high C', move: { 0: 'Finger 3 on E, finger 5 on G.', 1: 'Your hand moves up: thumb on E, finger 5 on the high C.', 2: 'Your thumb goes down to D.', 3: 'Thumb on D. Then open your hand for the high C.', 4: 'Open your hand wide: thumb on C, finger 5 on the high C.', 5: 'Finger 3 on F, finger 5 on A.', 6: 'Open your hand wide again, for the high C.', 7: 'Finger 4 on F, then walk down to your thumb.' }, lines: [
+    'E4 3 .5 | E4 3 .5 | G4 5 1.5 | E4 3 .5 | E4 3 1 | G4 5 1', '- 0 1 | E4 1 .5 | G4 2 .5 | C5 5 1 | B4 4 1.5 | A4 3 .5 | A4 3 1 | G4 2 1',
+    'D4 1 .5 | E4 2 .5 | F4 3 1 | D4 1 1 | D4 1 .5 | E4 2 .5 | F4 3 1', '- 0 1 | D4 1 .5 | F4 2 .5 | B4 4 .5 | A4 3 .5 | G4 2 1 | B4 4 1 | C5 5 1',
+    `- 0 1 | ${morgen[0]}`, 'F4 3 1 | G4 4 1 | A4 5 1 | G4 4 2', morgen[0], 'F4 4 1 | E4 3 1 | D4 2 1 | C4 1 2'] },
+  { id: 'auld', name: 'Auld Lang Syne', about: 'For New Year. White keys only, and the hand moves', move: { 0: 'Thumb on C, finger 2 on F.', 1: 'Your hand moves up: thumb on F, finger 5 on the high D.', 3: 'Your hand moves down: finger 5 on A, thumb on C.', 4: 'Up again: finger 5 on the high D, thumb on F.', 7: 'Down again: finger 5 on A, thumb on C.' }, lines: [
+    'C4 1 1 Should | F4 2 1.5 auld | F4 2 .5 ac | F4 2 1 quain | A4 4 1 tance | G4 3 1.5 be | F4 2 .5 for | G4 3 1 got', 'A4 2 1 and | F4 1 1.5 ne | F4 1 .5 ver | A4 2 1 brought | C5 4 1 to | D5 5 3 mind',
+    sing(syne[0], 'Should auld ac quain tance be for got'), sing(syne[1], 'and auld - lang - syne'),
+    'D5 5 1 For | C5 4 1.5 auld | A4 3 .5 | A4 3 1 lang | F4 1 1 | G4 2 1.5 syne | F4 1 .5 my | G4 2 1 dear', 'D5 5 1 for | C5 4 1.5 auld | A4 2 .5 | A4 2 1 lang | C5 4 1 | D5 5 3 syne',
+    sing(syne[0], 'We’ll take a cup of kind ness yet'), sing(syne[1], 'for auld - lang - syne')] },
+  { id: 'molihua', name: 'Jasmine Flower 茉莉花', about: 'Chinese. White keys only. The hand moves down to a low G', move: { 0: 'Thumb on E, finger 5 on the high C.', 5: 'Your hand moves down: thumb on C, finger 5 on G.', 7: 'At the last E the thumb goes under: the hand moves up.', 9: 'Thumb on D. Later finger 2 steps over it, to the low A.', 10: 'Finger 2 on the low A, thumb on the low G.' }, lines: [...molihua, `- 0 1 | ${molihua[0]}`, molihua[1],
+    '- 0 1 | G4 2 1 芬 | G4 2 1 芳 | G4 2 1 美 | E4 1 .5 丽 | G4 2 .5 | A4 3 1 满 | A4 3 1 枝 | G4 2 2 桠', 'E4 3 1 又 | D4 2 .5 香 | E4 3 .5 | G4 5 1 又 | E4 3 .5 白 | D4 2 .5', 'C4 1 1 人 | C4 1 .5 人 | D4 2 .5 | C4 1 2 夸',
+    'E4 3 .5 让 | D4 2 .5 | C4 1 .5 我 | E4 3 .5 | D4 2 1.5 来 | E4 1 .5 将', 'G4 2 1 你 | A4 3 .5 摘 | C5 5 .5 | G4 2 2 下', 'D4 1 1 送 | E4 2 .5 给 | G4 4 .5 | D4 1 .5 别 | E4 2 .5 | C4 1 .5 人 | A3 2 .5 | G3 1 2 家',
+    'A3 2 1 茉 | C4 3 1 莉 | D4 4 1.5 花 | E4 5 .5 呀 | C4 3 .5 茉 | D4 4 .5 | C4 3 .5 莉 | A3 2 .5 | G3 1 4 花'] },
+  { id: 'greensleeves', name: 'Greensleeves', about: 'English and very old. Two black keys', move: { 0: 'Thumb on A, finger 5 on the high F.', 1: 'Your hand moves down: finger 5 on D, thumb on G.', 2: 'Finger 5 on C, finger 2 on the black key, G sharp.', 3: 'Up again: thumb on A, finger 5 on the high F.', 4: 'Down again: finger 5 on D, thumb on G.', 5: 'Finger 3 steps over your thumb, to the black G sharp.' }, lines: [...sleeves,
+    'C5 5 1 | A4 3 .5 | A4 3 .75 | G♯4 2 .25 | A4 3 .5 | B4 4 1 | G♯4 2 .5 | E4 1 1', ...sleeves, 'C5 4 .75 | B4 3 .25 | A4 1 .5 | G♯4 3 .75 | F♯4 2 .25 | G♯4 3 .5 | A4 4 2.5'] },
   { id: 'elise', name: 'Für Elise', about: 'Beethoven. The famous beginning, with two black keys', move: { 0: 'Finger 5 on the high E, 4 on the black key left of it.', 1: 'Your hand jumps down: thumb on middle C.', 2: 'Thumb on E, finger 2 on the black key, G sharp.', 3: 'Back up again: finger 5 on the high E.', 4: 'Your hand jumps down: thumb on middle C.', 5: 'Thumb on E, finger 5 on C.' }, lines: [
     elise, climb, 'E4 1 .5 | G♯4 2 .5 | B4 4 .5 | C5 5 1.5 | E4 1 .5', elise, climb, 'E4 1 .5 | C5 5 .5 | B4 4 .5 | A4 3 2'] },
 ];

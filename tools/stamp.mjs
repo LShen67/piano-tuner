@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const root = fileURLToPath(new URL('..', import.meta.url));
-export const files = () => ['index.html', 'style.css', 'app.js', 'ear.js', 'reader.js', 'follow.js', 'pictures.js', 'keys.js', 'songs.js', 'sound.js', 'play.js', 'manifest.webmanifest',
+export const files = () => ['index.html', 'style.css', 'app.js', 'ear.js', 'reader.js', 'follow.js', 'pictures.js', 'keys.js', 'songs.js', 'sound.js', 'play.js', 'shelf.js', 'manifest.webmanifest',
   ...readdirSync(root + 'fonts').filter((f) => f.endsWith('.woff2')).map((f) => 'fonts/' + f), ...readdirSync(root + 'icons').map((f) => 'icons/' + f)].sort();
 
 export function stamped() {

@@ -5,7 +5,7 @@
 <title>Piano tuner</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14110f">
-<meta name="description" content="Play a key and see if it is in tune. Then learn fourteen easy songs, with the app listening along.">
+<meta name="description" content="Play a key and see if it is in tune. Then learn eighteen easy songs, with the app listening along.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -54,8 +54,17 @@
     <div id="songs-all">
       <h2>Play a first song</h2>
       <p>For the right hand. The easiest song comes first. No piano here? Tap the keys on the screen.</p>
+      <p id="song-said" role="status"></p>
       <div id="song-list"></div>
-      <button type="button" id="how-to" aria-haspopup="dialog">Where to put your hand</button>
+      <p id="song-none" hidden>No songs are left. Tap the button below to put one back.</p>
+      <div id="song-removed" hidden>
+        <h3>Removed</h3>
+        <div id="song-gone"></div>
+      </div>
+      <div id="song-tools">
+        <button type="button" id="how-to" aria-haspopup="dialog">Where to put your hand</button>
+        <button type="button" id="song-change" aria-pressed="false">Remove songs</button>
+      </div>
     </div>
     <div id="songs-one" hidden>
       <div id="song-bar">

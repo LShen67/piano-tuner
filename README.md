@@ -1,6 +1,6 @@
 # Piano tuner
 
-Play a key and see whether it is in tune, and by how much. Then learn fourteen easy songs, with the app listening along.
+Play a key and see whether it is in tune, and by how much. Then learn eighteen easy songs, with the app listening along.
 
 It is a web page. It works in Chrome and Safari, can be added to the Home Screen, and then works without the internet. The sound never leaves the device.
 
@@ -17,12 +17,13 @@ There seems to be no official limit in cents for when a piano needs more than an
 
 ## The songs
 
-Fourteen tunes for the right hand, the easiest first. Six of them need only the five white keys from middle C, with one finger for each.
+Eighteen tunes for the right hand, the easiest first. Six of them need only the five white keys from middle C, with one finger for each.
 
 - **It waits for you.** It goes on when it hears the right key, however long that takes, also when earlier notes still ring. It does not judge the rhythm.
 - **A wrong key is named,** with the way to go: "That was F. E is just to the left."
 - **No piano at hand?** The keys on the screen sound, and count.
 - The screen stays on while a song is open, and while the app listens. After 20 minutes without a touch or listening it may go off again.
+- **Not interested in a song any more?** "Remove songs" under the list takes it away, and puts it back. That is remembered on the device.
 - Playing an octave higher or lower is fine, and so is a piano that is low as a whole.
 
 | Song | Notes from | Fingers from |
@@ -40,6 +41,10 @@ Fourteen tunes for the right hand, the easiest first. Six of them need only the 
 | Frère Jacques | Yamaha p. 6; words [Wikipedia](https://en.wikipedia.org/wiki/Fr%C3%A8re_Jacques) | Yamaha |
 | Happy Birthday, in F | [Wikipedia](https://en.wikipedia.org/wiki/Happy_Birthday_to_You) | [Hoffman Academy](https://app.hoffmanacademy.com/lessons/piano/happy-birthday-to-you/video/); in the third line partly worked out from its hand positions |
 | Amazing Grace, in F | [Wikipedia](https://en.wikipedia.org/wiki/Amazing_Grace) | Yamaha p. 60, and worked out from it where it prints none |
+| Brahms' Lullaby, in C | [Wikipedia](https://en.wikipedia.org/wiki/Wiegenlied_(Brahms)) | worked out |
+| Auld Lang Syne, in F | [Wikipedia](https://en.wikipedia.org/wiki/Auld_Lang_Syne), the same in G at [noobnotes](https://noobnotes.net/auld-lang-syne-traditional/) | worked out |
+| Jasmine Flower (茉莉花) | [Wikipedia](https://en.wikipedia.org/wiki/Mo_Li_Hua) | worked out |
+| Greensleeves, the verse | [noobnotes](https://noobnotes.net/greensleeves-traditional/); it gives no rhythm, that is the usual one | worked out |
 | Für Elise, the first eight bars | [Wikipedia](https://en.wikipedia.org/wiki/F%C3%BCr_Elise), Yamaha p. 103 | Yamaha; fingers 5 and 4 at the start as at [Hoffman Academy](https://app.hoffmanacademy.com/lessons/piano/fur-elise-beethoven/video/); the rest worked out |
 
 Some songs are moved to another key, so that they lie near middle C. Für Elise is only the right hand here, and slower than Beethoven meant it.
@@ -70,7 +75,7 @@ Some of those files seem to carry the wrong name: the loud "A0" sounds a B flat,
 | `reader.js` | When a key is struck, how far it is out, what to say about it, and the whole piano summed up |
 | `follow.js` | Follows someone who plays a song: only what is new since the last strike counts |
 | `songs.js` | The tunes |
-| `play.js` | The Songs tab |
+| `play.js`, `shelf.js` | The Songs tab, and the list of songs |
 | `keys.js`, `pictures.js`, `sound.js` | The keys on the screen, the small pictures, a note to listen to |
 | `app.js` | The microphone, the picture, the settings |
 | `sw.js`, `tools/stamp.mjs` | A copy for use without the internet. After changing any file run `node tools/stamp.mjs` |

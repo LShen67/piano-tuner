@@ -7,8 +7,8 @@ import { isBlack } from '../ear.js';
 import { RATE, chance, knock, mix, note, perform, play } from './helpers.mjs';
 
 test('the songs: on the keys shown, one hand, whole bars', () => {
-  assert.equal(SONGS.length, 14);
-  assert.equal(new Set(SONGS.map((s) => s.id)).size, 14);
+  assert.equal(SONGS.length, 18);
+  assert.equal(new Set(SONGS.map((s) => s.id)).size, 18);
   for (const s of SONGS) {
     assert.ok(!isBlack(s.from) && !isBlack(s.to), `${s.name}: a black key at the edge`);
     for (const n of s.notes) {
@@ -18,7 +18,7 @@ test('the songs: on the keys shown, one hand, whole bars', () => {
     }
     for (const [row, hint] of Object.entries(s.move || {})) assert.ok(row < s.lines.length && hint.length <= 60, `${s.name}: a hint for line ${row}, ${hint.length} letters`);
     const beats = s.notes.reduce((sum, n) => sum + n.beats + n.rest, 0) + (s.id === 'saints' ? 1 : 0);
-    assert.equal(beats % (['birthday', 'row', 'grace', 'elise'].includes(s.id) ? 3 : 4), 0, `${s.name}: ${beats} beats`);
+    assert.equal(beats % (['birthday', 'row', 'grace', 'elise', 'lullaby', 'greensleeves'].includes(s.id) ? 3 : 4), 0, `${s.name}: ${beats} beats`);
   }
 });
 

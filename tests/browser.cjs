@@ -109,7 +109,7 @@ function wav(file, x, rate) {
       check('the A is on the button', /438/.test(await words(page, 'open-settings')));
     }),
     () => run('a song by ear', 'song', PHONE, async (page) => {
-      await page.click('#tab-songs'); check('fourteen songs', (await page.locator('#song-list button').count()) === 14); await page.click('#song-buns'); await page.click('#p-listen');
+      await page.click('#tab-songs'); check('every song is in the list', (await page.locator('#song-list button').count()) === SONGS.length); await page.click('#song-buns'); await page.click('#p-listen');
       await page.waitForFunction(() => window.tuner.song.finished, null, { timeout: 25000 }).catch(() => {});
       check('Hot Cross Buns is followed to the end', await page.evaluate(() => window.tuner.song.finished), JSON.stringify(await page.evaluate(() => window.tuner.song)));
       check('and it says so', /Well done/.test(await words(page, 'p-what')) && (await words(page, 'p-listen')) === 'Again');
@@ -188,6 +188,40 @@ function wav(file, x, rate) {
       const request = () => new Promise((ok) => { setTimeout(() => { window.held += 1; const lock = new EventTarget(); lock.release = () => { window.held -= 1; lock.dispatchEvent(new Event('release')); return Promise.resolve(); }; ok(lock); }, 200); });
       Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true });
     }) }),
+    () => run('songs removed and put back', null, PHONE, async (page) => {
+      const ALLSONGS = SONGS.map((s) => s.id);
+      const ids = (where) => page.evaluate((w) => [...document.querySelectorAll(`#${w} button`)].map((b) => b.id.slice(5)), where);
+      await page.click('#tab-songs');
+      check('a song cannot be removed by a plain tap', (await page.textContent('#song-change')) === 'Remove songs' && !(await page.isVisible('#song-removed')));
+      await page.click('#song-change');
+      await page.click('#song-mary');
+      await page.click('#song-jingle');
+      check('two are removed, and can be seen', (await ids('song-gone')).join() === 'mary,jingle' && (await ids('song-list')).length === ALLSONGS.length - 2 && await page.isVisible('#song-removed'), await page.textContent('#song-said'));
+      await page.click('#song-change');
+      check('after Done they are out of sight', !(await page.isVisible('#song-mary')) && !(await page.isVisible('#song-removed')));
+      await page.click('#song-buns');
+      check('and a tap opens a song again', await page.isVisible('#songs-one'));
+      await page.reload();
+      await page.click('#tab-songs');
+      check('it is remembered', (await ids('song-list')).length === ALLSONGS.length - 2 && !(await page.isVisible('#song-mary')));
+      await page.click('#song-change');
+      await page.click('#song-mary');
+      check('put back in its old place', (await ids('song-list')).indexOf('mary') === ALLSONGS.filter((x) => x !== 'jingle').indexOf('mary'));
+      await page.click('#tab-tuner');
+      await page.click('#tab-songs');
+      check('changing pages ends the removing', (await page.getAttribute('#song-change', 'aria-pressed')) === 'false');
+      await page.click('#song-change');
+      for (const id of await ids('song-list')) await page.click(`#song-${id}`);
+      check('all of them can go, and it says how to get them back', await page.isVisible('#song-none'));
+      for (const [w, h] of [[320, 568], [412, 839], [844, 390], [1180, 820], [820, 1180]]) {
+        await page.setViewportSize({ width: w, height: h });
+        check(`${w} x ${h}: the list fits`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#songs-all button')].every((b) => b.scrollWidth <= b.clientWidth + 1)));
+      }
+      await page.evaluate(() => localStorage.setItem('piano-tuner-removed', '{"x":1}'));
+      await page.reload();
+      await page.click('#tab-songs');
+      check('nonsense in the memory shows them all', (await ids('song-list')).length === ALLSONGS.length);
+    }),
     () => run('the screen stays on for a song', 'silent', PHONE, async (page) => {
       const held = async () => { await page.waitForTimeout(150); return page.evaluate(() => window.held); };
       const pass = (minutes) => page.evaluate((m) => { window.skipped += m * 60000; }, minutes);

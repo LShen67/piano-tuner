@@ -1,6 +1,7 @@
 // Piano tuner: the Songs page. Which key comes next and with which finger, one note at a time.
 
 import { SONGS, FINGERS } from './songs.js';
+import { shelf } from './shelf.js';
 import { Follower } from './follow.js';
 import { equal, keyName } from './ear.js';
 import { keyboard } from './keys.js';
@@ -32,14 +33,7 @@ export function songsPage(app) {
   let shown = '';
   let good = 0;                          // when a right key was last played
 
-  for (const s of SONGS) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.id = 'song-' + s.id;
-    b.innerHTML = `<b>${s.name}</b><span>${s.about}</span>`;
-    b.addEventListener('click', () => open(s));
-    $('song-list').append(b);
-  }
+  shelf(SONGS, 'piano-tuner-removed', open);
 
   // The keys on the screen: they sound, and they count, so a song can be tried without a piano.
   const keys = keyboard($('p-piano'), FROM, TO, (key) => {
